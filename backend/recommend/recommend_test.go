@@ -7,6 +7,7 @@ import (
 	"math/rand/v2"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -38,7 +39,7 @@ func genreName(id int) string {
 type fakeSource struct {
 	movies  []*services.MovieDetails
 	byID    map[int]*services.MovieDetails
-	details int // quantas consultas de detalhes
+	details atomic.Int64 // quantas consultas de detalhes (concorrentes)
 }
 
 // newCatalog monta 300 filmes variados: gêneros, décadas, votos, durações, diretores, idiomas.
@@ -83,7 +84,7 @@ func newCatalog() *fakeSource {
 func (f *fakeSource) Genres(context.Context) ([]services.Genre, error) { return ptGenres, nil }
 
 func (f *fakeSource) Details(_ context.Context, id int) (*services.MovieDetails, error) {
-	f.details++
+	f.details.Add(1)
 	if m, ok := f.byID[id]; ok {
 		return m, nil
 	}

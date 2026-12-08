@@ -149,13 +149,17 @@ func (r *Recommender) Pick(ctx context.Context, in Input) (*Result, error) {
 	// Evita repetir sorteios recentes quando houver outra opção.
 	cands = avoidRecent(cands, in.Recent)
 
-	weights := cfg.Answered
-	mode := "answers"
+	// Modo: o que a pessoa fez. Pesos: se há respostas que o eixo de contexto consegue medir.
+	// Quem só pediu duração ou gêneros a evitar respondeu ("answers"), mas essas respostas já
+	// valem como filtro; dar 25% a um contexto vazio só achataria as notas.
+	weights, mode := cfg.Unanswered, "profile"
 	switch {
 	case answers.Surprise:
 		weights, mode = cfg.Surprise, "surprise"
-	case answers.Empty():
-		weights, mode = cfg.Unanswered, "profile"
+	case answers.Contextual():
+		weights, mode = cfg.Answered, "answers"
+	case answers.Answered():
+		mode = "answers"
 	}
 
 	for _, c := range cands {
@@ -542,10 +546,15 @@ func (r *Recommender) addRecentGenres(ctx context.Context, s *scorer, recent []i
 }
 
 // checkDetails confere os melhores colocados nos detalhes e devolve os aprovados, reordenados.
+// Segue em lotes até ter finalistas suficientes, acabar a lista ou atingir MaxDetailChecks,
+// para não concluir "nenhum filme" só porque os primeiros não tinham duração ou detalhes.
 func (r *Recommender) checkDetails(ctx context.Context, s *scorer, h hardFilters, cands []*candidate, w Weights) []*candidate {
 	var approved []*candidate
-	for start := 0; start < len(cands) && len(approved) < s.cfg.Finalists; start += s.cfg.Shortlist {
-		end := min(start+s.cfg.Shortlist, len(cands))
+	for start := 0; start < len(cands) && start < s.cfg.MaxDetailChecks && len(approved) < s.cfg.Finalists; start += s.cfg.Shortlist {
+		if ctx.Err() != nil { // a requisição foi cancelada: não adianta seguir consultando
+			break
+		}
+		end := min(start+s.cfg.Shortlist, len(cands), s.cfg.MaxDetailChecks)
 		batch := cands[start:end]
 		var wg sync.WaitGroup
 		for _, c := range batch {
@@ -571,9 +580,6 @@ func (r *Recommender) checkDetails(ctx context.Context, s *scorer, h hardFilters
 			s.scoreDiscovery(c)
 			s.total(c, w)
 			approved = append(approved, c)
-		}
-		if start+s.cfg.Shortlist >= 3*s.cfg.Shortlist { // no máximo 3 lotes de detalhes por sorteio
-			break
 		}
 	}
 	sort.SliceStable(approved, func(i, j int) bool { return approved[i].total > approved[j].total })

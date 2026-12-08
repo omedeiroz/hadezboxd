@@ -1,6 +1,8 @@
 package recommend
 
 import (
+	"context"
+	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -196,5 +198,108 @@ func TestMoodReasonListsOnlyMatchingGenres(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+// Responder só duração ou gêneros a evitar conta como resposta (modo "answers"), mas não
+// ativa os pesos de contexto, que não teriam o que medir; o resultado é o mesmo do perfil.
+func TestAnswerClassification(t *testing.T) {
+	cases := []struct {
+		a                    Answers
+		answered, contextual bool
+	}{
+		{Answers{}, false, false},
+		{Answers{Time: "short"}, true, false},
+		{Answers{Avoid: []int{GenreHorror}}, true, false},
+		{Answers{Era: "any"}, true, false},
+		{Answers{Era: "surprise"}, true, true},
+		{Answers{Mood: "leve"}, true, true},
+		{Answers{Intensity: "heavy", Time: "long"}, true, true},
+	}
+	for _, c := range cases {
+		if c.a.Answered() != c.answered || c.a.Contextual() != c.contextual {
+			t.Errorf("%+v: answered=%v contextual=%v, esperado %v %v", c.a, c.a.Answered(), c.a.Contextual(), c.answered, c.contextual)
+		}
+	}
+
+	src := newCatalog()
+	timeOnly := runPicks(t, src, Input{Answers: Answers{Time: "medium"}}, 1)[0]
+	if timeOnly.Mode != "answers" {
+		t.Fatalf("respondeu a duração: o modo deveria ser \"answers\", veio %q", timeOnly.Mode)
+	}
+	if timeOnly.Scores.Context != 0 {
+		t.Fatalf("duração é filtro, não pontua contexto: %+v", timeOnly.Scores)
+	}
+	if r := runPicks(t, src, Input{}, 1)[0]; r.Mode != "profile" {
+		t.Fatalf("sem respostas, o modo deveria ser \"profile\", veio %q", r.Mode)
+	}
+	if r := runPicks(t, src, Input{Answers: Answers{Mood: "leve"}}, 1)[0]; r.Mode != "answers" || r.Scores.Context == 0 {
+		t.Fatalf("com clima, o contexto deveria pontuar: %q %+v", r.Mode, r.Scores)
+	}
+}
+
+// Se os primeiros candidatos não têm duração conhecida, a conferência de detalhes continua em
+// novos lotes antes de dizer que não há filmes — sem passar do limite de consultas.
+func TestDetailsCheckKeepsLookingBeforeGivingUp(t *testing.T) {
+	// 30 candidatos mais bem colocados sem duração; 3 válidos (85 min) logo atrás.
+	src := &fakeSource{byID: map[int]*services.MovieDetails{}}
+	var cands []*candidate
+	for i := 0; i < 33; i++ {
+		c := cand(5000+i, 2010, []int{GenreDrama}, "D", 3000, 7.5)
+		c.total = 1 - float64(i)/100
+		d := c.details
+		if i >= 30 {
+			rt := 85
+			d.Runtime = &rt
+		}
+		src.byID[d.ID] = d
+		c.details = nil // como no sorteio: os detalhes só chegam na conferência
+		cands = append(cands, c)
+	}
+	a := Answers{Time: "short"}
+	check := func(maxChecks int) []*candidate {
+		rec := New(src)
+		rec.Config.MaxDetailChecks = maxChecks
+		s := newScorer(nil, EraPrefs{Mode: "all"}, a)
+		s.cfg = rec.Config
+		fresh := make([]*candidate, len(cands))
+		for i, c := range cands {
+			cp := *c
+			fresh[i] = &cp
+		}
+		return rec.checkDetails(context.Background(), s, rec.hardFilters(s, a), fresh, rec.Config.Unanswered)
+	}
+
+	// Limite antigo (3 lotes = 18 filmes): desistia mesmo havendo opções.
+	if got := check(18); len(got) != 0 {
+		t.Fatalf("com 18 consultas não deveria achar nada neste cenário; achou %d", len(got))
+	}
+	before := src.details.Load()
+	got := check(DefaultConfig.MaxDetailChecks)
+	if len(got) != 3 {
+		t.Fatalf("deveria achar os 3 válidos depois dos 30 sem duração; achou %d", len(got))
+	}
+	for _, c := range got {
+		if c.details.Runtime == nil || *c.details.Runtime > 90 {
+			t.Fatalf("aprovou filme fora da duração: %v", c.details.Runtime)
+		}
+	}
+	if n := src.details.Load() - before; n != 33 {
+		t.Fatalf("esperava 33 consultas (6 lotes até acabar a lista), foram %d", n)
+	}
+
+	// Limite respeitado num sorteio completo sem nenhuma duração conhecida: explica e sugere.
+	empty := newCatalog()
+	for _, m := range empty.movies {
+		m.Runtime = nil
+	}
+	var none *NoCandidatesError
+	if _, err := New(empty).Pick(context.Background(), Input{Answers: a, Now: testNow}); !errors.As(err, &none) || !slices.Contains(none.Suggestions, "time") {
+		t.Fatalf("sem nenhuma duração conhecida, deveria explicar e sugerir mudar a duração: %v", err)
+	}
+	if n := empty.details.Load(); n > int64(DefaultConfig.MaxDetailChecks) {
+		t.Fatalf("passou do limite de consultas: %d > %d", n, DefaultConfig.MaxDetailChecks)
+	} else {
+		t.Logf("sem filmes válidos: parou em %d consultas (limite %d)", n, DefaultConfig.MaxDetailChecks)
 	}
 }

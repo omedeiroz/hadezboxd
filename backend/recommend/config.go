@@ -69,6 +69,10 @@ type Config struct {
 	// Quantos candidatos conferir nos detalhes do TMDB e entre quantos sortear no fim.
 	Shortlist int
 	Finalists int
+	// Limite de filmes conferidos nos detalhes por sorteio (em lotes de Shortlist). Os primeiros
+	// lotes quase sempre bastam; o limite só pesa quando muitos candidatos falham (sem duração,
+	// sem detalhes), e evita um sorteio lento demais. Os detalhes ficam em cache no serviço.
+	MaxDetailChecks int
 	// Expoente aplicado à nota na hora de sortear: maior = mais previsível.
 	SelectionExponent float64
 	// Variação aleatória somada à nota antes de ordenar (0 a Jitter). Sem ela, a ordem dos
@@ -98,6 +102,7 @@ var DefaultConfig = Config{
 
 	Shortlist:         6,
 	Finalists:         4,
+	MaxDetailChecks:   60,
 	SelectionExponent: 3,
 	Jitter:            0.1,
 

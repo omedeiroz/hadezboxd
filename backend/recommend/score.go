@@ -22,9 +22,21 @@ type Answers struct {
 	Surprise  bool   // modo "Surpreenda-me": ignora as outras respostas
 }
 
-// Empty diz se nenhuma pergunta que afeta o contexto foi respondida.
-func (a Answers) Empty() bool {
-	return a.Mood == "" && a.Discover == "" && a.Intensity == "" && (a.Era == "" || a.Era == "any")
+// As respostas têm dois papéis diferentes, verificados separadamente:
+//   - Contextual: perguntas que pontuam o filme (clima, descoberta, intensidade, época
+//     moderna/clássica/surpresa). Só com elas o eixo de contexto tem o que medir, então só
+//     elas ativam os pesos "Answered".
+//   - Answered: qualquer resposta, inclusive as que são só restrições (duração, gêneros a
+//     evitar) ou só neutralizam a época do perfil ("qualquer época"). Decide o modo informado.
+
+// Contextual diz se alguma pergunta que pontua o filme foi respondida.
+func (a Answers) Contextual() bool {
+	return a.Mood != "" || a.Discover != "" || a.Intensity != "" || (a.Era != "" && a.Era != "any")
+}
+
+// Answered diz se a pessoa respondeu qualquer pergunta.
+func (a Answers) Answered() bool {
+	return a.Contextual() || a.Era != "" || a.Time != "" || len(a.Avoid) > 0
 }
 
 // EraPrefs é a preferência permanente de época do perfil.
