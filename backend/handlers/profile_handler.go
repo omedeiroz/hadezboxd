@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"fmt"
 	"log"
 	"net/http"
 	"strings"
@@ -13,7 +14,7 @@ import (
 )
 
 const (
-	maxFavorites         = 4
+	maxFavorites         = 5
 	maxDisplayNameLength = 50
 	maxBioLength         = 500
 )
@@ -129,7 +130,7 @@ func normalizeProfile(req *updateProfileRequest) string {
 		return "A bio pode ter no máximo 500 caracteres."
 	}
 	if len(req.Favorites) > maxFavorites {
-		return "Escolha no máximo 4 filmes favoritos."
+		return fmt.Sprintf("Escolha no máximo %d filmes favoritos.", maxFavorites)
 	}
 
 	positions := make(map[int]bool, len(req.Favorites))

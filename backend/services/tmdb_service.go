@@ -37,15 +37,42 @@ var (
 )
 
 type MovieSummary struct {
-	ID               int    `json:"id"`
-	Title            string `json:"title"`
-	OriginalTitle    string `json:"original_title"`
-	OriginalLanguage string `json:"original_language"`
-	ReleaseDate      string `json:"release_date"`
-	Year             *int   `json:"year"`
-	PosterPath       string `json:"poster_path"`
-	BackdropPath     string `json:"backdrop_path"`
-	Overview         string `json:"overview"`
+	ID               int     `json:"id"`
+	Title            string  `json:"title"`
+	OriginalTitle    string  `json:"original_title"`
+	OriginalLanguage string  `json:"original_language"`
+	ReleaseDate      string  `json:"release_date"`
+	Year             *int    `json:"year"`
+	PosterPath       string  `json:"poster_path"`
+	BackdropPath     string  `json:"backdrop_path"`
+	Overview         string  `json:"overview"`
+	GenreIDs         []int   `json:"genre_ids,omitempty"`
+	VoteAverage      float64 `json:"vote_average"`
+	VoteCount        int     `json:"vote_count"`
+	Popularity       float64 `json:"popularity"`
+}
+
+// Genre é um gênero do TMDB, com o nome em português.
+type Genre struct {
+	ID   int    `json:"id"`
+	Name string `json:"name"`
+}
+
+// DiscoverParams são os filtros da rota /discover/movie do TMDB usados pelo sorteio.
+// Campos zerados não são enviados.
+type DiscoverParams struct {
+	Page          int
+	SortBy        string // ex.: "vote_average.desc", "popularity.desc"
+	WithGenres    []int  // qualquer um destes (OU)
+	WithoutGenres []int
+	ReleasedFrom  string // AAAA-MM-DD
+	ReleasedTo    string // AAAA-MM-DD
+	RuntimeMin    int
+	RuntimeMax    int
+	VoteCountMin  int
+	VoteCountMax  int
+	VoteAvgMin    float64
+	WithLanguage  string // idioma original (ISO 639-1)
 }
 
 type MoviePage struct {
@@ -61,6 +88,10 @@ type MovieDetails struct {
 	Runtime  *int     `json:"runtime"`
 	Director string   `json:"director"`
 	Tagline  string   `json:"tagline"`
+	// Diretores um a um, primeiros nomes do elenco e países de produção (ISO 3166-1).
+	Directors []string `json:"directors"`
+	Cast      []string `json:"cast"`
+	Countries []string `json:"countries"`
 }
 
 type CastMember struct {
@@ -74,14 +105,18 @@ type Credits struct {
 }
 
 type tmdbMovie struct {
-	ID               int    `json:"id"`
-	Title            string `json:"title"`
-	OriginalTitle    string `json:"original_title"`
-	OriginalLanguage string `json:"original_language"`
-	ReleaseDate      string `json:"release_date"`
-	PosterPath       string `json:"poster_path"`
-	BackdropPath     string `json:"backdrop_path"`
-	Overview         string `json:"overview"`
+	ID               int     `json:"id"`
+	Title            string  `json:"title"`
+	OriginalTitle    string  `json:"original_title"`
+	OriginalLanguage string  `json:"original_language"`
+	ReleaseDate      string  `json:"release_date"`
+	PosterPath       string  `json:"poster_path"`
+	BackdropPath     string  `json:"backdrop_path"`
+	Overview         string  `json:"overview"`
+	GenreIDs         []int   `json:"genre_ids"`
+	VoteAverage      float64 `json:"vote_average"`
+	VoteCount        int     `json:"vote_count"`
+	Popularity       float64 `json:"popularity"`
 }
 
 type tmdbPage struct {
@@ -107,8 +142,12 @@ type tmdbDetails struct {
 	Runtime int    `json:"runtime"`
 	Tagline string `json:"tagline"`
 	Genres  []struct {
+		ID   int    `json:"id"`
 		Name string `json:"name"`
 	} `json:"genres"`
+	ProductionCountries []struct {
+		ISO string `json:"iso_3166_1"`
+	} `json:"production_countries"`
 	Credits *tmdbCredits `json:"credits"`
 }
 
@@ -144,6 +183,17 @@ func (s *TMDBService) Popular(ctx context.Context, page int) (*MoviePage, error)
 	return toMoviePage(raw), nil
 }
 
+// TopRated lista os filmes mais bem avaliados no TMDB; é a base de candidatos do sorteio.
+func (s *TMDBService) TopRated(ctx context.Context, page int) (*MoviePage, error) {
+	params := url.Values{}
+	params.Set("page", strconv.Itoa(page))
+	var raw tmdbPage
+	if err := s.get(ctx, "/movie/top_rated", params, &raw); err != nil {
+		return nil, err
+	}
+	return toMoviePage(raw), nil
+}
+
 func (s *TMDBService) Search(ctx context.Context, query string, page int) (*MoviePage, error) {
 	params := url.Values{}
 	params.Set("query", query)
@@ -168,18 +218,99 @@ func (s *TMDBService) Details(ctx context.Context, id int) (*MovieDetails, error
 		MovieSummary: toSummary(raw.tmdbMovie),
 		Genres:       make([]string, 0, len(raw.Genres)),
 		Tagline:      raw.Tagline,
+		Directors:    []string{},
+		Cast:         []string{},
+		Countries:    make([]string, 0, len(raw.ProductionCountries)),
 	}
+	details.GenreIDs = make([]int, 0, len(raw.Genres))
 	for _, genre := range raw.Genres {
 		details.Genres = append(details.Genres, genre.Name)
+		details.GenreIDs = append(details.GenreIDs, genre.ID)
+	}
+	for _, country := range raw.ProductionCountries {
+		details.Countries = append(details.Countries, country.ISO)
 	}
 	if raw.Runtime > 0 {
 		runtime := raw.Runtime
 		details.Runtime = &runtime
 	}
 	if raw.Credits != nil {
-		details.Director = strings.Join(toCredits(*raw.Credits).Directors, ", ")
+		credits := toCredits(*raw.Credits)
+		details.Directors = credits.Directors
+		details.Director = strings.Join(credits.Directors, ", ")
+		for _, member := range credits.Cast {
+			details.Cast = append(details.Cast, member.Name)
+		}
 	}
 	return details, nil
+}
+
+// Discover lista filmes do TMDB com filtros (gêneros, datas, duração, votos).
+func (s *TMDBService) Discover(ctx context.Context, p DiscoverParams) (*MoviePage, error) {
+	params := url.Values{}
+	params.Set("page", strconv.Itoa(max(1, min(p.Page, MaxPage))))
+	params.Set("include_adult", "false")
+	params.Set("include_video", "false")
+	if p.SortBy != "" {
+		params.Set("sort_by", p.SortBy)
+	}
+	if len(p.WithGenres) > 0 {
+		params.Set("with_genres", joinInts(p.WithGenres, "|"))
+	}
+	if len(p.WithoutGenres) > 0 {
+		params.Set("without_genres", joinInts(p.WithoutGenres, ","))
+	}
+	if p.ReleasedFrom != "" {
+		params.Set("primary_release_date.gte", p.ReleasedFrom)
+	}
+	if p.ReleasedTo != "" {
+		params.Set("primary_release_date.lte", p.ReleasedTo)
+	}
+	if p.RuntimeMin > 0 {
+		params.Set("with_runtime.gte", strconv.Itoa(p.RuntimeMin))
+	}
+	if p.RuntimeMax > 0 {
+		params.Set("with_runtime.lte", strconv.Itoa(p.RuntimeMax))
+	}
+	if p.VoteCountMin > 0 {
+		params.Set("vote_count.gte", strconv.Itoa(p.VoteCountMin))
+	}
+	if p.VoteCountMax > 0 {
+		params.Set("vote_count.lte", strconv.Itoa(p.VoteCountMax))
+	}
+	if p.VoteAvgMin > 0 {
+		params.Set("vote_average.gte", strconv.FormatFloat(p.VoteAvgMin, 'f', 1, 64))
+	}
+	if p.WithLanguage != "" {
+		params.Set("with_original_language", p.WithLanguage)
+	}
+	var raw tmdbPage
+	if err := s.get(ctx, "/discover/movie", params, &raw); err != nil {
+		return nil, err
+	}
+	return toMoviePage(raw), nil
+}
+
+// Genres lista os gêneros de filmes do TMDB, com nomes em português.
+func (s *TMDBService) Genres(ctx context.Context) ([]Genre, error) {
+	var raw struct {
+		Genres []Genre `json:"genres"`
+	}
+	if err := s.get(ctx, "/genre/movie/list", url.Values{}, &raw); err != nil {
+		return nil, err
+	}
+	if raw.Genres == nil {
+		raw.Genres = []Genre{}
+	}
+	return raw.Genres, nil
+}
+
+func joinInts(values []int, sep string) string {
+	parts := make([]string, 0, len(values))
+	for _, v := range values {
+		parts = append(parts, strconv.Itoa(v))
+	}
+	return strings.Join(parts, sep)
 }
 
 func (s *TMDBService) Credits(ctx context.Context, id int) (*Credits, error) {
@@ -251,6 +382,10 @@ func toSummary(m tmdbMovie) MovieSummary {
 		PosterPath:       m.PosterPath,
 		BackdropPath:     m.BackdropPath,
 		Overview:         m.Overview,
+		GenreIDs:         m.GenreIDs,
+		VoteAverage:      m.VoteAverage,
+		VoteCount:        m.VoteCount,
+		Popularity:       m.Popularity,
 	}
 }
 

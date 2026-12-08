@@ -76,6 +76,16 @@ func (h *MovieHandler) Details(c *gin.Context) {
 	c.JSON(http.StatusOK, result)
 }
 
+// Genres lista os gêneros do TMDB (para "evitar gêneros" no sorteio).
+func (h *MovieHandler) Genres(c *gin.Context) {
+	result, err := h.tmdb.Genres(c.Request.Context())
+	if err != nil {
+		respondTMDBError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, result)
+}
+
 func (h *MovieHandler) Credits(c *gin.Context) {
 	id, ok := parsePositiveID(c, "id")
 	if !ok {

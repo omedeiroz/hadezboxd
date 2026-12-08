@@ -45,8 +45,8 @@ func main() {
 		log.Fatalf("Falha ao configurar proxies: %v", err)
 	}
 	router.Use(cors.New(cors.Config{
-		AllowOrigins: origins,
-		AllowMethods: []string{http.MethodGet, http.MethodPost, http.MethodPut, http.MethodDelete, http.MethodOptions},
+		AllowOrigins:     origins,
+		AllowMethods:     []string{http.MethodGet, http.MethodPost, http.MethodPut, http.MethodDelete, http.MethodOptions},
 		AllowHeaders:     []string{"Content-Type", "Accept"},
 		AllowCredentials: true,
 		MaxAge:           12 * time.Hour,
@@ -67,6 +67,7 @@ func main() {
 
 	api.GET("/movies/popular", movieHandler.Popular)
 	api.GET("/movies/search", movieHandler.Search)
+	api.GET("/movies/genres", movieHandler.Genres)
 	api.GET("/movies/:id", movieHandler.Details)
 	api.GET("/movies/:id/credits", movieHandler.Credits)
 
@@ -74,6 +75,16 @@ func main() {
 	profile := api.Group("/profile", handlers.RequireUser)
 	profile.GET("", profileHandler.Get)
 	profile.PUT("", profileHandler.Update)
+
+	// Sorteio personalizado: um filme que ainda não está no diário. Só lê, nunca registra.
+	pickHandler := handlers.NewPickHandler(db, tmdb)
+	api.GET("/pick", handlers.RequireUser, pickHandler.Random)
+
+	// Preferências permanentes do sorteio (época do cinema).
+	preferencesHandler := handlers.NewPreferencesHandler(db)
+	preferences := api.Group("/preferences", handlers.RequireUser)
+	preferences.GET("", preferencesHandler.Get)
+	preferences.PUT("", preferencesHandler.Update)
 
 	diary := api.Group("/diary", handlers.RequireUser)
 	diary.GET("", diaryHandler.List)

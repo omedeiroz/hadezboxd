@@ -13,7 +13,7 @@ type User struct {
 	UpdatedAt    time.Time `json:"-"`
 }
 
-// FavoriteFilm é um dos quatro filmes favoritos exibidos no perfil.
+// FavoriteFilm é um dos (até cinco) filmes favoritos exibidos no perfil.
 type FavoriteFilm struct {
 	ID          uint   `gorm:"primaryKey" json:"-"`
 	UserID      uint   `gorm:"not null;uniqueIndex:idx_favorite_user_position,priority:1" json:"-"`
