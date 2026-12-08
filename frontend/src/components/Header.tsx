@@ -11,14 +11,6 @@ interface HeaderProps {
 
 export function Header({ overlay, onLog }: HeaderProps) {
   const { user } = useAuth()
-  const navigate = useNavigate()
-  const [query, setQuery] = useState('')
-
-  function search(event: FormEvent) {
-    event.preventDefault()
-    const term = query.trim()
-    if (term) navigate(`/busca?q=${encodeURIComponent(term)}`)
-  }
 
   return (
     <header className={`site-header${overlay ? ' site-header--overlay' : ''}`}>
@@ -42,17 +34,7 @@ export function Header({ overlay, onLog }: HeaderProps) {
           {user && <NavLink to="/diario">Diário</NavLink>}
         </nav>
 
-        <form className="nav-search" role="search" onSubmit={search}>
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            aria-label="Buscar filmes"
-          />
-          <button type="submit" aria-label="Buscar">
-            <SearchIcon size={15} />
-          </button>
-        </form>
+        <HeaderSearch />
 
         {user && (
           <button type="button" className="button button--green log-button" onClick={onLog}>
@@ -64,6 +46,63 @@ export function Header({ overlay, onLog }: HeaderProps) {
     </header>
   )
 }
+
+/** Só a lupa; ao clicar, abre o campo de busca. */
+function HeaderSearch() {
+  const navigate = useNavigate()
+  const [open, setOpen] = useState(false)
+  const [query, setQuery] = useState('')
+
+  function submit(event: FormEvent) {
+    event.preventDefault()
+    const term = query.trim()
+    if (!term) return
+    navigate(`/busca?q=${encodeURIComponent(term)}`)
+    setQuery('')
+    setOpen(false)
+  }
+
+  return (
+    <form className={`nav-search${open ? ' is-open' : ''}`} role="search" onSubmit={submit}>
+      {open && (
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setOpen(false)
+          }}
+          onBlur={() => {
+            if (!query.trim()) setOpen(false)
+          }}
+          aria-label="Buscar filmes"
+          autoFocus
+        />
+      )}
+      {open ? (
+        <button type="submit" aria-label="Buscar">
+          <SearchIcon size={16} />
+        </button>
+      ) : (
+        <button type="button" onClick={() => setOpen(true)} aria-label="Abrir busca">
+          <SearchIcon size={20} />
+        </button>
+      )}
+    </form>
+  )
+}
+
+const MENU_GROUPS = [
+  [
+    { to: '/', label: 'Início' },
+    { to: '/perfil', label: 'Perfil' },
+    { to: '/meus-filmes', label: 'Filmes' },
+    { to: '/diario', label: 'Diário' },
+    { to: '/resenhas', label: 'Resenhas' },
+    { to: '/curtidos', label: 'Curtidos' },
+  ],
+  [{ to: '/configuracoes', label: 'Configurações' }],
+]
 
 function UserMenu() {
   const { user, signOut } = useAuth()
@@ -96,10 +135,10 @@ function UserMenu() {
   }
 
   return (
-    <div className="user-menu" ref={ref}>
+    <div className={`user-menu${open ? ' is-open' : ''}`} ref={ref}>
       <button
         type="button"
-        className={`user-menu-button${open ? ' is-open' : ''}`}
+        className="user-menu-button"
         aria-expanded={open}
         aria-haspopup="true"
         onClick={() => setOpen((v) => !v)}
@@ -112,15 +151,20 @@ function UserMenu() {
       </button>
       {open && (
         <div className="user-menu-list">
-          <Link to="/" onClick={() => setOpen(false)}>
-            Início
-          </Link>
-          <Link to="/diario" onClick={() => setOpen(false)}>
-            Diário
-          </Link>
-          <button type="button" onClick={leave}>
-            Sair
-          </button>
+          {MENU_GROUPS.map((group, i) => (
+            <div key={i} className="user-menu-group">
+              {group.map((item) => (
+                <Link key={item.to} to={item.to} onClick={() => setOpen(false)}>
+                  {item.label}
+                </Link>
+              ))}
+            </div>
+          ))}
+          <div className="user-menu-group">
+            <button type="button" onClick={leave}>
+              Sair
+            </button>
+          </div>
         </div>
       )}
     </div>
