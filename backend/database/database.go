@@ -35,7 +35,7 @@ func Open(databaseURL string) (*gorm.DB, error) {
 	// O Neon suspende o banco quando ocioso; conexões velhas são descartadas antes disso.
 	sqlDB.SetConnMaxIdleTime(4 * time.Minute)
 
-	if err := db.AutoMigrate(&models.User{}, &models.Session{}, &models.DiaryEntry{}); err != nil {
+	if err := db.AutoMigrate(&models.User{}, &models.Session{}, &models.DiaryEntry{}, &models.FavoriteFilm{}); err != nil {
 		return nil, fmt.Errorf("falha na migração: %w", err)
 	}
 

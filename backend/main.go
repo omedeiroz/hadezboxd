@@ -46,7 +46,7 @@ func main() {
 	}
 	router.Use(cors.New(cors.Config{
 		AllowOrigins: origins,
-		AllowMethods: []string{http.MethodGet, http.MethodPost, http.MethodDelete, http.MethodOptions},
+		AllowMethods: []string{http.MethodGet, http.MethodPost, http.MethodPut, http.MethodDelete, http.MethodOptions},
 		AllowHeaders:     []string{"Content-Type", "Accept"},
 		AllowCredentials: true,
 		MaxAge:           12 * time.Hour,
@@ -69,6 +69,11 @@ func main() {
 	api.GET("/movies/search", movieHandler.Search)
 	api.GET("/movies/:id", movieHandler.Details)
 	api.GET("/movies/:id/credits", movieHandler.Credits)
+
+	profileHandler := handlers.NewProfileHandler(db)
+	profile := api.Group("/profile", handlers.RequireUser)
+	profile.GET("", profileHandler.Get)
+	profile.PUT("", profileHandler.Update)
 
 	diary := api.Group("/diary", handlers.RequireUser)
 	diary.GET("", diaryHandler.List)
