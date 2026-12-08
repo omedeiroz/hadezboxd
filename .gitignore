@@ -1,0 +1,31 @@
+# Dependências e builds
+node_modules/
+dist/
+build/
+*.exe
+*.test
+*.out
+
+# Configuração local e segredos
+.env
+.env.local
+.env.*.local
+
+# Banco de dados pessoal
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Logs e temporários
+*.log
+npm-debug.log*
+tmp/
+.cache/
+
+# Sistema operacional e editores
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
