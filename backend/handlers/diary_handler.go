@@ -215,15 +215,14 @@ func normalizeAndValidate(req *diaryRequest) string {
 		return "A resenha é longa demais."
 	}
 
-	today := time.Now().Format(dateLayout)
-	if req.WatchedAt == "" {
-		req.WatchedAt = today
-	}
-	if _, err := time.Parse(dateLayout, req.WatchedAt); err != nil {
-		return "A data em que assistiu deve estar no formato AAAA-MM-DD."
-	}
-	if req.WatchedAt > today {
-		return "A data em que assistiu não pode estar no futuro."
+	// Data vazia significa "assistido, sem data": não inventamos uma data.
+	if req.WatchedAt != "" {
+		if _, err := time.Parse(dateLayout, req.WatchedAt); err != nil {
+			return "A data em que assistiu deve estar no formato AAAA-MM-DD."
+		}
+		if req.WatchedAt > time.Now().Format(dateLayout) {
+			return "A data em que assistiu não pode estar no futuro."
+		}
 	}
 
 	return ""
