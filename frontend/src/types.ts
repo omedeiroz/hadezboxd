@@ -1,0 +1,85 @@
+export interface MovieSummary {
+  id: number
+  title: string
+  original_title: string
+  original_language: string
+  release_date: string
+  year: number | null
+  poster_path: string
+  backdrop_path: string
+  overview: string
+}
+
+export interface MoviePage {
+  page: number
+  total_pages: number
+  total_results: number
+  results: MovieSummary[]
+}
+
+export interface MovieDetails extends MovieSummary {
+  genres: string[]
+  runtime: number | null
+  director: string
+  tagline: string
+}
+
+export interface CastMember {
+  name: string
+  character: string
+}
+
+export interface Credits {
+  directors: string[]
+  cast: CastMember[]
+}
+
+export interface User {
+  id: number
+  username: string
+  email: string
+  created_at: string
+}
+
+export interface SignUpInput {
+  username: string
+  email: string
+  password: string
+}
+
+export interface Health {
+  status: string
+  tmdb_configured: boolean
+  image_base_url: string
+}
+
+/** Dados do filme guardados junto de cada registro do diário. */
+export interface FilmInfo {
+  tmdb_id: number
+  title: string
+  original_title: string
+  release_date: string
+  poster_path: string
+  backdrop_path: string
+  overview: string
+  director: string
+  genres: string[]
+  runtime: number | null
+}
+
+/** O que a pessoa preenche ao registrar um filme. */
+export interface LogFields {
+  watched_at: string
+  review: string
+  rating: number | null
+  liked: boolean
+}
+
+export type DiaryInput = FilmInfo & LogFields
+
+export interface DiaryEntry extends DiaryInput {
+  id: number
+  year: number | null
+  created_at: string
+  updated_at: string
+}
