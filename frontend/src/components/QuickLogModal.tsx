@@ -12,9 +12,14 @@ interface SearchState {
   error: string | null
 }
 
-/** O "+ Registrar" do cabeçalho: escolhe o filme e abre o diálogo na página dele. */
-export function QuickLogModal({ onClose }: { onClose: () => void }) {
-  const navigate = useNavigate()
+interface FilmSearchModalProps {
+  title: string
+  onPick: (movie: MovieSummary) => void
+  onClose: () => void
+}
+
+/** Modal com busca de filme por nome; usado no "+ Registrar" e nos favoritos. */
+export function FilmSearchModal({ title, onPick, onClose }: FilmSearchModalProps) {
   const [query, setQuery] = useState('')
   const term = useDebounced(query.trim(), 300)
   const [state, setState] = useState<SearchState>({ results: [], loading: false, error: null })
@@ -35,15 +40,10 @@ export function QuickLogModal({ onClose }: { onClose: () => void }) {
     }
   }, [term])
 
-  function pick(movie: MovieSummary) {
-    onClose()
-    navigate(`/filme/${movie.id}?registrar=1`)
-  }
-
   return (
-    <Modal onClose={onClose} labelledBy="quicklog-title" className="quicklog">
-      <h2 id="quicklog-title" className="kicker">
-        Adicionar ao seu diário…
+    <Modal onClose={onClose} labelledBy="film-search-title" className="quicklog">
+      <h2 id="film-search-title" className="kicker">
+        {title}
       </h2>
       <input
         type="search"
@@ -53,7 +53,7 @@ export function QuickLogModal({ onClose }: { onClose: () => void }) {
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === 'Enter' && state.results[0]) pick(state.results[0])
+          if (e.key === 'Enter' && state.results[0]) onPick(state.results[0])
         }}
         data-autofocus
       />
@@ -70,7 +70,7 @@ export function QuickLogModal({ onClose }: { onClose: () => void }) {
             const thumb = imageUrl(movie.poster_path, 'w92')
             return (
               <li key={movie.id}>
-                <button type="button" onClick={() => pick(movie)}>
+                <button type="button" onClick={() => onPick(movie)}>
                   <span className="quicklog-thumb">{thumb && <img src={thumb} alt="" />}</span>
                   <span className="quicklog-name">{movie.title}</span>
                   {movie.year && <span className="quicklog-year">{movie.year}</span>}
@@ -81,5 +81,20 @@ export function QuickLogModal({ onClose }: { onClose: () => void }) {
         </ul>
       )}
     </Modal>
+  )
+}
+
+/** O "+ Registrar" do cabeçalho: escolhe o filme e abre o diálogo na página dele. */
+export function QuickLogModal({ onClose }: { onClose: () => void }) {
+  const navigate = useNavigate()
+  return (
+    <FilmSearchModal
+      title="Adicionar ao seu diário…"
+      onClose={onClose}
+      onPick={(movie) => {
+        onClose()
+        navigate(`/filme/${movie.id}?registrar=1`)
+      }}
+    />
   )
 }

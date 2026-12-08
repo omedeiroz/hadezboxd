@@ -4,6 +4,7 @@ import { api } from '../api'
 import { HeartIcon, PencilIcon, ReviewIcon } from '../components/icons'
 import { LogModal } from '../components/LogModal'
 import { Poster } from '../components/Poster'
+import { ProfileHeader } from '../components/ProfileHeader'
 import { Empty, ErrorBox, Loading } from '../components/Status'
 import { filmFromEntry, sortDiary } from '../film'
 import { dayOf, formatDate, monthShort, starsText } from '../format'
@@ -16,15 +17,6 @@ export function DiaryPage() {
   const [editing, setEditing] = useState<DiaryEntry | null>(null)
   const entries = diary.data ?? []
 
-  const thisYear = String(new Date().getFullYear())
-  const minutes = entries.reduce((sum, e) => sum + (e.runtime ?? 0), 0)
-  const stats = [
-    { value: entries.length, label: entries.length === 1 ? 'Filme' : 'Filmes' },
-    { value: entries.filter((e) => e.watched_at.startsWith(thisYear)).length, label: `Em ${thisYear}` },
-    { value: entries.filter((e) => e.liked).length, label: 'Curtidos' },
-    { value: Math.round(minutes / 60), label: 'Horas' },
-  ]
-
   function replace(saved: DiaryEntry) {
     diary.setData(sortDiary(entries.map((e) => (e.tmdb_id === saved.tmdb_id ? saved : e))))
     setEditing(null)
@@ -36,20 +28,8 @@ export function DiaryPage() {
   }
 
   return (
-    <div className="container diary-page">
-      <header className="diary-header">
-        <h1 className="page-title">Diário</h1>
-        {entries.length > 0 && (
-          <dl className="profile-stats">
-            {stats.map((stat) => (
-              <div key={stat.label} className="profile-stat">
-                <dd>{stat.value.toLocaleString('pt-BR')}</dd>
-                <dt>{stat.label}</dt>
-              </div>
-            ))}
-          </dl>
-        )}
-      </header>
+    <div className="container profile-page diary-page">
+      <ProfileHeader entries={entries} />
 
       {diary.loading && <Loading />}
       {diary.error ? <ErrorBox error={diary.error} onRetry={diary.reload} /> : null}

@@ -9,6 +9,8 @@ interface AuthValue {
   signIn: (login: string, password: string) => Promise<void>
   signUp: (input: SignUpInput) => Promise<void>
   signOut: () => Promise<void>
+  /** Atualiza os dados do usuário depois de editar o perfil. */
+  updateUser: (user: User) => void
 }
 
 const AuthContext = createContext<AuthValue | null>(null)
@@ -43,6 +45,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await api.signOut().catch(() => undefined)
         setUser(null)
       },
+      updateUser: setUser,
     }),
     [user, ready],
   )

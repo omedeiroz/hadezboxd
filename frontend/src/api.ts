@@ -1,4 +1,15 @@
-import type { Credits, DiaryEntry, DiaryInput, Health, MovieDetails, MoviePage, SignUpInput, User } from './types'
+import type {
+  Credits,
+  DiaryEntry,
+  DiaryInput,
+  Health,
+  MovieDetails,
+  MoviePage,
+  Profile,
+  ProfileInput,
+  SignUpInput,
+  User,
+} from './types'
 
 const IMAGE_BASE_URL = 'https://image.tmdb.org/t/p/'
 /** Disparado quando a sessão expira no meio do uso. */
@@ -69,6 +80,10 @@ export const api = {
   signUp: (input: SignUpInput) =>
     request<User>('/auth/signup', { method: 'POST', body: JSON.stringify(input) }),
   signOut: () => request<void>('/auth/signout', { method: 'POST' }),
+
+  profile: () => request<Profile>('/profile'),
+  updateProfile: (input: ProfileInput) =>
+    request<Profile>('/profile', { method: 'PUT', body: JSON.stringify(input) }),
 
   popular: (page = 1) => request<MoviePage>(`/movies/popular?page=${page}`),
   search: (query: string, page = 1) =>

@@ -1,0 +1,342 @@
+import { Link } from 'react-router'
+import { api } from '../api'
+import { useAuth } from '../auth'
+import { HeartIcon } from '../components/icons'
+import { Poster, PosterCard } from '../components/Poster'
+import { ProfileHeader } from '../components/ProfileHeader'
+import { Empty, ErrorBox, Loading } from '../components/Status'
+import { dayOf, formatDate, monthShort, starsText } from '../format'
+import { useAsync, useDocumentTitle } from '../hooks'
+import type { DiaryEntry } from '../types'
+
+function useMyDiary() {
+  const { user } = useAuth()
+  return useAsync(() => api.diary(), [user?.id])
+}
+
+function ProfileShell({
+  diary,
+  children,
+}: {
+  diary: ReturnType<typeof useMyDiary>
+  children: (entries: DiaryEntry[]) => React.ReactNode
+}) {
+  const entries = diary.data ?? []
+  return (
+    <div className="container profile-page">
+      <ProfileHeader entries={entries} />
+      {diary.loading ? (
+        <Loading />
+      ) : diary.error ? (
+        <ErrorBox error={diary.error} onRetry={diary.reload} />
+      ) : (
+        children(entries)
+      )}
+    </div>
+  )
+}
+
+/** A página principal do perfil: favoritos, atividade recente, diário e avaliações. */
+export function ProfilePage() {
+  const { user } = useAuth()
+  useDocumentTitle(user ? user.display_name || user.username : 'Perfil')
+  const diary = useMyDiary()
+  const profile = useAsync(() => api.profile(), [user?.id])
+  const entries = diary.data ?? []
+  const favorites = profile.data?.favorites ?? []
+
+  return (
+    <div className="container profile-page">
+      <ProfileHeader entries={entries} large />
+
+      {diary.loading || profile.loading ? (
+        <Loading />
+      ) : diary.error || profile.error ? (
+        <ErrorBox
+          error={diary.error ?? profile.error}
+          onRetry={() => {
+            diary.reload()
+            profile.reload()
+          }}
+        />
+      ) : (
+        <div className="profile-columns">
+          <div className="profile-main">
+            <section className="profile-section">
+              <h2 className="section-heading">
+                <span>Filmes favoritos</span>
+              </h2>
+              <div className="favorite-grid">
+                {[1, 2, 3, 4].map((position) => {
+                  const fav = favorites.find((f) => f.position === position)
+                  return fav ? (
+                    <Poster
+                      key={position}
+                      tmdbId={fav.tmdb_id}
+                      title={fav.title}
+                      year={fav.year}
+                      posterPath={fav.poster_path}
+                      size="lg"
+                    />
+                  ) : (
+                    <Link
+                      key={position}
+                      to="/configuracoes"
+                      className="poster poster-slot"
+                      aria-label="Escolher filme favorito"
+                      title="Escolher filme favorito"
+                    />
+                  )
+                })}
+              </div>
+              {favorites.length === 0 && (
+                <p className="profile-hint">
+                  Escolha seus 4 filmes favoritos em <Link to="/configuracoes">Editar perfil</Link>.
+                </p>
+              )}
+            </section>
+
+            <section className="profile-section">
+              <h2 className="section-heading">
+                <span>Atividade recente</span>
+                <Link to="/diario">Tudo</Link>
+              </h2>
+              {entries.length === 0 ? (
+                <p className="profile-hint">Nenhum filme registrado ainda.</p>
+              ) : (
+                <div className="favorite-grid">
+                  {entries.slice(0, 4).map((entry) => (
+                    <PosterCard
+                      key={entry.id}
+                      tmdbId={entry.tmdb_id}
+                      title={entry.title}
+                      year={entry.year}
+                      posterPath={entry.poster_path}
+                      rating={entry.rating}
+                      liked={entry.liked}
+                      size="lg"
+                    />
+                  ))}
+                </div>
+              )}
+            </section>
+          </div>
+
+          <aside className="profile-sidebar">
+            <DiarySummary entries={entries} />
+            <RatingsChart entries={entries} />
+          </aside>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** Lateral "Diário": últimos registros agrupados por mês. */
+function DiarySummary({ entries }: { entries: DiaryEntry[] }) {
+  const recent = entries.slice(0, 8)
+  const groups: { month: string; items: DiaryEntry[] }[] = []
+  for (const entry of recent) {
+    const month = entry.watched_at.slice(0, 7)
+    const last = groups[groups.length - 1]
+    if (last && last.month === month) last.items.push(entry)
+    else groups.push({ month, items: [entry] })
+  }
+
+  return (
+    <section className="profile-section">
+      <h2 className="section-heading">
+        <Link to="/diario">Diário</Link>
+        <span className="section-count">{entries.length.toLocaleString('pt-BR')}</span>
+      </h2>
+      {groups.length === 0 ? (
+        <p className="profile-hint">Vazio por enquanto.</p>
+      ) : (
+        <ul className="diary-summary">
+          {groups.map((group) => (
+            <li key={group.month} className="diary-summary-month">
+              <span className="mini-calendar" aria-label={group.month}>
+                {monthShort(group.items[0].watched_at)}
+              </span>
+              <ul>
+                {group.items.map((entry) => (
+                  <li key={entry.id}>
+                    <span className="diary-summary-day">{dayOf(entry.watched_at)}</span>
+                    <Link to={`/filme/${entry.tmdb_id}`}>{entry.title}</Link>
+                  </li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+
+/** Lateral "Avaliações": quantos filmes em cada nota, de ½ a 5 estrelas. */
+function RatingsChart({ entries }: { entries: DiaryEntry[] }) {
+  const rated = entries.filter((e) => e.rating)
+  const buckets = Array.from({ length: 10 }, (_, i) => {
+    const value = (i + 1) / 2
+    return { value, count: rated.filter((e) => e.rating === value).length }
+  })
+  const max = Math.max(1, ...buckets.map((b) => b.count))
+
+  return (
+    <section className="profile-section">
+      <h2 className="section-heading">
+        <span>Avaliações</span>
+        <span className="section-count">{rated.length.toLocaleString('pt-BR')}</span>
+      </h2>
+      <div className="ratings-chart">
+        <span className="rating ratings-chart-end" aria-hidden="true">
+          ★
+        </span>
+        <ol className="ratings-bars" aria-label="Distribuição das suas notas">
+          {buckets.map((b) => (
+            <li
+              key={b.value}
+              title={`${b.count} ${b.count === 1 ? 'filme' : 'filmes'} com ${starsText(b.value)}`}
+            >
+              <span className="ratings-bar" style={{ height: `${Math.max(2, (b.count / max) * 100)}%` }} />
+              <span className="sr-only">
+                {starsText(b.value)}: {b.count}
+              </span>
+            </li>
+          ))}
+        </ol>
+        <span className="rating ratings-chart-end" aria-hidden="true">
+          ★★★★★
+        </span>
+      </div>
+    </section>
+  )
+}
+
+function countLabel(n: number, one: string, many: string) {
+  return `${n.toLocaleString('pt-BR')} ${n === 1 ? one : many}`
+}
+
+function FilmGrid({ entries }: { entries: DiaryEntry[] }) {
+  return (
+    <div className="poster-grid poster-grid--8">
+      {entries.map((entry) => (
+        <PosterCard
+          key={entry.id}
+          tmdbId={entry.tmdb_id}
+          title={entry.title}
+          year={entry.year}
+          posterPath={entry.poster_path}
+          rating={entry.rating}
+          liked={entry.liked}
+        />
+      ))}
+    </div>
+  )
+}
+
+export function WatchedFilmsPage() {
+  useDocumentTitle('Seus filmes')
+  const diary = useMyDiary()
+  return (
+    <ProfileShell diary={diary}>
+      {(entries) => (
+        <>
+          <h2 className="section-heading">
+            <span>Assistidos</span>
+            <span className="section-count">{countLabel(entries.length, 'filme', 'filmes')}</span>
+          </h2>
+          {entries.length === 0 ? (
+            <Empty>
+              <p className="empty-title">Você ainda não registrou nenhum filme.</p>
+            </Empty>
+          ) : (
+            <FilmGrid entries={entries} />
+          )}
+        </>
+      )}
+    </ProfileShell>
+  )
+}
+
+export function LikesPage() {
+  useDocumentTitle('Curtidos')
+  const diary = useMyDiary()
+  return (
+    <ProfileShell diary={diary}>
+      {(entries) => {
+        const liked = entries.filter((e) => e.liked)
+        return (
+          <>
+            <h2 className="section-heading">
+              <span>Filmes curtidos</span>
+              <span className="section-count">{countLabel(liked.length, 'filme', 'filmes')}</span>
+            </h2>
+            {liked.length === 0 ? (
+              <Empty>
+                <p className="empty-title">Nenhum filme curtido ainda.</p>
+                <p>Toque no coração de um filme para ele aparecer aqui.</p>
+              </Empty>
+            ) : (
+              <FilmGrid entries={liked} />
+            )}
+          </>
+        )
+      }}
+    </ProfileShell>
+  )
+}
+
+export function ReviewsPage() {
+  useDocumentTitle('Resenhas')
+  const diary = useMyDiary()
+  return (
+    <ProfileShell diary={diary}>
+      {(entries) => {
+        const reviewed = entries.filter((e) => e.review)
+        return (
+          <>
+            <h2 className="section-heading">
+              <span>Resenhas</span>
+              <span className="section-count">{countLabel(reviewed.length, 'resenha', 'resenhas')}</span>
+            </h2>
+            {reviewed.length === 0 ? (
+              <Empty>
+                <p className="empty-title">Você ainda não escreveu nenhuma resenha.</p>
+              </Empty>
+            ) : (
+              <div className="review-list">
+                {reviewed.map((entry) => (
+                  <article key={entry.id} className="review-item">
+                    <div className="review-item-poster">
+                      <Poster
+                        tmdbId={entry.tmdb_id}
+                        title={entry.title}
+                        year={entry.year}
+                        posterPath={entry.poster_path}
+                        size="sm"
+                      />
+                    </div>
+                    <div className="review-item-body">
+                      <h3 className="review-item-title">
+                        <Link to={`/filme/${entry.tmdb_id}`}>{entry.title}</Link>
+                        {entry.year && <span className="result-year">{entry.year}</span>}
+                      </h3>
+                      <p className="review-item-meta">
+                        {entry.rating ? <span className="rating">{starsText(entry.rating)}</span> : null}
+                        {entry.liked && <HeartIcon size={12} className="like-icon" />}
+                        <span>Assistido em {formatDate(entry.watched_at)}</span>
+                      </p>
+                      <div className="review-text">{entry.review}</div>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </>
+        )
+      }}
+    </ProfileShell>
+  )
+}

@@ -10,8 +10,10 @@ import { useAsync } from './hooks'
 import { SignInPage, SignUpPage } from './pages/AuthPages'
 import { DiaryPage } from './pages/DiaryPage'
 import { FilmPage } from './pages/FilmPage'
-import { HomePage } from './pages/HomePage'
+import { HomePage, PopularPage } from './pages/HomePage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { LikesPage, ProfilePage, ReviewsPage, WatchedFilmsPage } from './pages/ProfilePages'
+import { SettingsPage } from './pages/SettingsPage'
 import { SearchPage } from './pages/SearchPage'
 
 const AUTH_PATHS = ['/entrar', '/criar-conta']
@@ -44,7 +46,7 @@ export default function App() {
         </div>
       ) : null}
 
-      <main className="site-body">
+      <main className={`site-body${overlayHeader ? '' : ' site-body--gradient'}`}>
         {!ready ? (
           <div className="page-loading">
             <Loading />
@@ -52,6 +54,12 @@ export default function App() {
         ) : (
           <Routes>
             <Route path="/" element={<HomePage />} />
+            <Route path="/populares" element={<PopularPage />} />
+            <Route path="/perfil" element={<RequireAuth><ProfilePage /></RequireAuth>} />
+            <Route path="/configuracoes" element={<RequireAuth><SettingsPage /></RequireAuth>} />
+            <Route path="/meus-filmes" element={<RequireAuth><WatchedFilmsPage /></RequireAuth>} />
+            <Route path="/resenhas" element={<RequireAuth><ReviewsPage /></RequireAuth>} />
+            <Route path="/curtidos" element={<RequireAuth><LikesPage /></RequireAuth>} />
             <Route path="/entrar" element={<SignInPage />} />
             <Route path="/criar-conta" element={<SignUpPage />} />
             <Route path="/busca" element={<SearchPage />} />

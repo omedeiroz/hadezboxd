@@ -38,7 +38,29 @@ export interface User {
   id: number
   username: string
   email: string
+  display_name: string
+  bio: string
   created_at: string
+}
+
+export interface FavoriteFilm {
+  position: number
+  tmdb_id: number
+  title: string
+  release_date: string
+  year: number | null
+  poster_path: string
+}
+
+export interface Profile {
+  user: User
+  favorites: FavoriteFilm[]
+}
+
+export interface ProfileInput {
+  display_name: string
+  bio: string
+  favorites: Omit<FavoriteFilm, 'year'>[]
 }
 
 export interface SignUpInput {
