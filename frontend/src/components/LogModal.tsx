@@ -72,11 +72,14 @@ export function LogModal({ film, entry, onClose, onSaved, onDeleted }: LogModalP
             <input
               type="date"
               className="field"
-              required
               max={today()}
               value={watchedAt}
               onChange={(e) => setWatchedAt(e.target.value)}
+              aria-describedby="log-date-hint"
             />
+            <span id="log-date-hint" className="log-date-hint">
+              Deixe em branco se não lembrar.
+            </span>
           </label>
 
           <textarea

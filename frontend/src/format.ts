@@ -25,11 +25,16 @@ export function formatDate(date: string): string {
 }
 
 export function monthShort(date: string): string {
-  return MONTHS_SHORT[parts(date).m - 1]
+  return date ? MONTHS_SHORT[parts(date).m - 1] : ''
 }
 
-export function dayOf(date: string): number {
-  return parts(date).d
+export function dayOf(date: string): number | null {
+  return date ? parts(date).d : null
+}
+
+/** "Assistido em 8 de dezembro de 2026", ou sem data quando ela não foi informada. */
+export function watchedText(date: string): string {
+  return date ? `Assistido em ${formatDate(date)}` : 'Assistido (sem data)'
 }
 
 export function yearOf(date: string | null | undefined): number | null {

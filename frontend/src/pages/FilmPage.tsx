@@ -9,7 +9,7 @@ import { Poster } from '../components/Poster'
 import { ErrorBox, Loading } from '../components/Status'
 import { StarInput } from '../components/StarInput'
 import { buildInput, filmFromDetails } from '../film'
-import { errorMessage, formatDate, starsText } from '../format'
+import { errorMessage, formatDate, starsText, watchedText } from '../format'
 import { useAsync, useDocumentTitle } from '../hooks'
 import type { Credits, DiaryEntry, LogFields, MovieDetails } from '../types'
 import { NotFoundPage } from './NotFoundPage'
@@ -354,7 +354,7 @@ function YourEntry({ entry }: { entry: DiaryEntry }) {
         <span>Seu registro</span>
       </h2>
       <p className="your-entry-meta">
-        Assistido em {formatDate(entry.watched_at)}
+        {watchedText(entry.watched_at)}
         {entry.rating ? <span className="rating">{starsText(entry.rating)}</span> : null}
         {entry.liked && <HeartIcon size={14} className="like-icon" />}
       </p>
