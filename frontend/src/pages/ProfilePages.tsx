@@ -5,9 +5,10 @@ import { HeartIcon } from '../components/icons'
 import { Poster, PosterCard } from '../components/Poster'
 import { ProfileHeader } from '../components/ProfileHeader'
 import { Empty, ErrorBox, Loading } from '../components/Status'
-import { dayOf, formatDate, monthShort, starsText } from '../format'
+import { dayOf, monthShort, starsText, watchedText } from '../format'
 import { useAsync, useDocumentTitle } from '../hooks'
 import type { DiaryEntry } from '../types'
+import { useLikeToggle } from '../useLikeToggle'
 
 function useMyDiary() {
   const { user } = useAuth()
@@ -155,13 +156,13 @@ function DiarySummary({ entries }: { entries: DiaryEntry[] }) {
         <ul className="diary-summary">
           {groups.map((group) => (
             <li key={group.month} className="diary-summary-month">
-              <span className="mini-calendar" aria-label={group.month}>
-                {monthShort(group.items[0].watched_at)}
+              <span className="mini-calendar" title={group.month || 'Sem data'}>
+                {monthShort(group.items[0].watched_at) || 's/d'}
               </span>
               <ul>
                 {group.items.map((entry) => (
                   <li key={entry.id}>
-                    <span className="diary-summary-day">{dayOf(entry.watched_at)}</span>
+                    <span className="diary-summary-day">{dayOf(entry.watched_at) ?? '–'}</span>
                     <Link to={`/filme/${entry.tmdb_id}`}>{entry.title}</Link>
                   </li>
                 ))}
@@ -218,27 +219,37 @@ function countLabel(n: number, one: string, many: string) {
   return `${n.toLocaleString('pt-BR')} ${n === 1 ? one : many}`
 }
 
-function FilmGrid({ entries }: { entries: DiaryEntry[] }) {
+function FilmGrid({ entries, likes }: { entries: DiaryEntry[]; likes: ReturnType<typeof useLikeToggle> }) {
   return (
-    <div className="poster-grid poster-grid--8">
-      {entries.map((entry) => (
-        <PosterCard
-          key={entry.id}
-          tmdbId={entry.tmdb_id}
-          title={entry.title}
-          year={entry.year}
-          posterPath={entry.poster_path}
-          rating={entry.rating}
-          liked={entry.liked}
-        />
-      ))}
-    </div>
+    <>
+      {likes.error && (
+        <p className="form-error" role="alert">
+          {likes.error}
+        </p>
+      )}
+      <div className="poster-grid poster-grid--8">
+        {entries.map((entry) => (
+          <PosterCard
+            key={entry.id}
+            tmdbId={entry.tmdb_id}
+            title={entry.title}
+            year={entry.year}
+            posterPath={entry.poster_path}
+            rating={entry.rating}
+            liked={entry.liked}
+            onLikeChange={(liked) => likes.toggle(entry, liked)}
+            likeBusy={likes.isPending(entry.tmdb_id)}
+          />
+        ))}
+      </div>
+    </>
   )
 }
 
 export function WatchedFilmsPage() {
   useDocumentTitle('Seus filmes')
   const diary = useMyDiary()
+  const likes = useLikeToggle(diary.setData)
   return (
     <ProfileShell diary={diary}>
       {(entries) => (
@@ -252,7 +263,7 @@ export function WatchedFilmsPage() {
               <p className="empty-title">Você ainda não registrou nenhum filme.</p>
             </Empty>
           ) : (
-            <FilmGrid entries={entries} />
+            <FilmGrid entries={entries} likes={likes} />
           )}
         </>
       )}
@@ -263,10 +274,12 @@ export function WatchedFilmsPage() {
 export function LikesPage() {
   useDocumentTitle('Curtidos')
   const diary = useMyDiary()
+  const likes = useLikeToggle(diary.setData)
   return (
     <ProfileShell diary={diary}>
       {(entries) => {
-        const liked = entries.filter((e) => e.liked)
+        // Quem acabou de ser descurtido continua na tela até sair da página, para dar para desfazer.
+        const liked = entries.filter((e) => e.liked || likes.wasUnliked(e.tmdb_id))
         return (
           <>
             <h2 className="section-heading">
@@ -279,7 +292,7 @@ export function LikesPage() {
                 <p>Toque no coração de um filme para ele aparecer aqui.</p>
               </Empty>
             ) : (
-              <FilmGrid entries={liked} />
+              <FilmGrid entries={liked} likes={likes} />
             )}
           </>
         )
@@ -326,7 +339,7 @@ export function ReviewsPage() {
                       <p className="review-item-meta">
                         {entry.rating ? <span className="rating">{starsText(entry.rating)}</span> : null}
                         {entry.liked && <HeartIcon size={12} className="like-icon" />}
-                        <span>Assistido em {formatDate(entry.watched_at)}</span>
+                        <span>{watchedText(entry.watched_at)}</span>
                       </p>
                       <div className="review-text">{entry.review}</div>
                     </div>

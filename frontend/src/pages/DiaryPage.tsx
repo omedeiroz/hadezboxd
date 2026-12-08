@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { api } from '../api'
-import { HeartIcon, PencilIcon, ReviewIcon } from '../components/icons'
+import { PencilIcon, ReviewIcon } from '../components/icons'
+import { LikeButton } from '../components/LikeButton'
 import { LogModal } from '../components/LogModal'
 import { Poster } from '../components/Poster'
 import { ProfileHeader } from '../components/ProfileHeader'
@@ -10,11 +11,13 @@ import { filmFromEntry, sortDiary } from '../film'
 import { dayOf, formatDate, monthShort, starsText } from '../format'
 import { useAsync, useDocumentTitle } from '../hooks'
 import type { DiaryEntry } from '../types'
+import { useLikeToggle } from '../useLikeToggle'
 
 export function DiaryPage() {
   useDocumentTitle('Diário')
   const diary = useAsync(() => api.diary(), [])
   const [editing, setEditing] = useState<DiaryEntry | null>(null)
+  const likes = useLikeToggle(diary.setData)
   const entries = diary.data ?? []
 
   function replace(saved: DiaryEntry) {
@@ -44,6 +47,12 @@ export function DiaryPage() {
         </Empty>
       )}
 
+      {likes.error && (
+        <p className="form-error" role="alert">
+          {likes.error}
+        </p>
+      )}
+
       {entries.length > 0 && (
         <table className="diary-table">
           <thead>
@@ -67,14 +76,19 @@ export function DiaryPage() {
               return (
                 <tr key={entry.id} className={newMonth ? 'is-new-month' : undefined}>
                   <td className="col-month">
-                    {newMonth && (
-                      <span className="calendar">
-                        <span className="calendar-month">{monthShort(entry.watched_at)}</span>
-                        <span className="calendar-year">{entry.watched_at.slice(0, 4)}</span>
-                      </span>
-                    )}
+                    {newMonth &&
+                      (entry.watched_at ? (
+                        <span className="calendar">
+                          <span className="calendar-month">{monthShort(entry.watched_at)}</span>
+                          <span className="calendar-year">{entry.watched_at.slice(0, 4)}</span>
+                        </span>
+                      ) : (
+                        <span className="calendar calendar--undated" title="Assistidos sem data registrada">
+                          Sem data
+                        </span>
+                      ))}
                   </td>
-                  <td className="col-day" title={formatDate(entry.watched_at)}>
+                  <td className="col-day" title={entry.watched_at ? formatDate(entry.watched_at) : undefined}>
                     {dayOf(entry.watched_at)}
                   </td>
                   <td className="col-film">
@@ -100,8 +114,14 @@ export function DiaryPage() {
                     ) : null}
                   </td>
                   <td className="col-like">
-                    {entry.liked && <HeartIcon size={16} className="like-icon" />}
-                    {entry.liked && <span className="sr-only">Curtido</span>}
+                    <LikeButton
+                      liked={entry.liked}
+                      onChange={(liked) => likes.toggle(entry, liked)}
+                      disabled={likes.isPending(entry.tmdb_id)}
+                      size={18}
+                      label={`Curtir ${entry.title}`}
+                      className="diary-like"
+                    />
                   </td>
                   <td className="col-review">
                     {entry.review && (

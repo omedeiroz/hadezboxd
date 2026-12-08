@@ -1230,6 +1230,26 @@ a.poster:focus-visible {
   padding: 4px 8px;
 }
 
+.log-date-hint {
+  color: var(--text-light);
+  font-size: 11px;
+}
+
+/* "Sem data": um só bloco, no mesmo tamanho do calendário de mês/ano. */
+.calendar--undated {
+  justify-content: center;
+  min-height: 34px;
+  padding: 3px 4px;
+  border: 1px dashed var(--panel);
+  background: none;
+  color: var(--text-light);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.25;
+  text-transform: uppercase;
+}
+
 .log-review {
   min-height: 150px;
   resize: vertical;
@@ -1525,9 +1545,57 @@ a.poster:focus-visible {
   font-size: 15px;
 }
 
-.diary-table td.col-like .like-icon {
-  display: inline-block;
+/* Coração clicável: discreto nas linhas sem curtida, mais visível ao passar o mouse na linha. */
+.diary-like {
   vertical-align: middle;
+  padding: 4px;
+  color: var(--line-2);
+}
+
+.diary-table tr:hover .diary-like:not(.is-liked),
+.diary-like:focus-visible {
+  color: var(--muted);
+}
+
+.diary-table tr .diary-like:not(.is-liked):hover {
+  color: var(--text-light);
+}
+
+/* Coração sobre o pôster nas grades do perfil: aparece ao passar o mouse ou focar. */
+.poster-card-frame {
+  position: relative;
+}
+
+.poster-actions {
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  display: flex;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: rgba(20, 24, 28, 0.85);
+  opacity: 0;
+  transform: translateX(-50%);
+  transition: opacity 0.12s;
+}
+
+.poster-card:hover .poster-actions,
+.poster-actions:focus-within {
+  opacity: 1;
+}
+
+.poster-actions .like-button:not(.is-liked) {
+  color: var(--text-light);
+}
+
+.poster-actions .like-button:not(.is-liked):hover:not(:disabled) {
+  color: var(--white);
+}
+
+@media (hover: none) {
+  .poster-actions {
+    opacity: 1;
+  }
 }
 
 .calendar {

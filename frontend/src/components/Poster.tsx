@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import { imageUrl } from '../api'
 import { starsText } from '../format'
 import { HeartIcon } from './icons'
+import { LikeButton } from './LikeButton'
 
 const SIZES = { sm: 'w92', md: 'w342', lg: 'w500' } as const
 
@@ -34,14 +35,30 @@ export function Poster({ tmdbId, title, year, posterPath, size = 'md', link = tr
 interface PosterCardProps extends PosterProps {
   rating?: number | null
   liked?: boolean
+  /** Quando presente, mostra um coração sobre o pôster para curtir sem abrir o filme. */
+  onLikeChange?: (liked: boolean) => void
+  likeBusy?: boolean
 }
 
 /** Pôster com a nota e o coração logo abaixo, como nas grades de atividade. */
-export function PosterCard({ rating, liked, ...poster }: PosterCardProps) {
+export function PosterCard({ rating, liked, onLikeChange, likeBusy, ...poster }: PosterCardProps) {
   const hasMeta = Boolean(rating) || liked
   return (
     <div className="poster-card">
-      <Poster {...poster} />
+      <div className="poster-card-frame">
+        <Poster {...poster} />
+        {onLikeChange && (
+          <div className="poster-actions">
+            <LikeButton
+              liked={Boolean(liked)}
+              onChange={onLikeChange}
+              disabled={likeBusy}
+              size={18}
+              label={`Curtir ${poster.title}`}
+            />
+          </div>
+        )}
+      </div>
       {hasMeta && (
         <p className="poster-meta">
           {rating ? <span className="rating rating--muted">{starsText(rating)}</span> : null}

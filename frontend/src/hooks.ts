@@ -25,7 +25,16 @@ export function useAsync<T>(load: () => Promise<T>, deps: unknown[]) {
   }, [...deps, attempt])
 
   const reload = useCallback(() => setAttempt((n) => n + 1), [])
-  const setData = useCallback((data: T | null) => setState({ data, error: null, loading: false }), [])
+  /** Aceita o valor novo ou uma função do valor atual (para atualizações que se sobrepõem). */
+  const setData = useCallback(
+    (next: T | null | ((prev: T | null) => T | null)) =>
+      setState((s) => ({
+        data: typeof next === 'function' ? (next as (prev: T | null) => T | null)(s.data) : next,
+        error: null,
+        loading: false,
+      })),
+    [],
+  )
 
   return { ...state, reload, setData }
 }
