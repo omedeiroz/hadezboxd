@@ -7,7 +7,10 @@
 //     como obrigatório no perfil. Um filme que viola uma delas nunca é sorteado.
 //  2. Preferências do momento que são "quase restrições" (clima, época de hoje, intensidade)
 //     filtram a lista enquanto houver candidatos; se nada sobrar, são flexibilizadas uma a uma
-//     e o resultado avisa quais foram (nada é ignorado em silêncio).
+//     e o resultado avisa quais foram (nada é ignorado em silêncio). A época respondida hoje
+//     (moderno, clássico, qualquer época, surpresa) substitui a preferência de época do perfil
+//     só neste sorteio; o perfil não é alterado e o intervalo obrigatório continua valendo.
+//     Favoritos do perfil que não estão no diário também contam como gosto (só em memória).
 //  3. Cada candidato restante recebe uma nota de 0 a 1 em três eixos:
 //     - afinidade: gêneros, diretores, atores, décadas e idiomas do que a pessoa curtiu,
 //     favoritou ou avaliou bem; a preferência permanente de época; e a qualidade no TMDB;

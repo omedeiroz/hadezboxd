@@ -3,6 +3,7 @@ package recommend
 import (
 	"fmt"
 	"math"
+	"math/rand/v2"
 	"slices"
 	"strings"
 	"time"
@@ -62,6 +63,7 @@ type scorer struct {
 	answers      Answers
 	now          time.Time
 	recentGenres map[string]int // gêneros dos últimos sorteios
+	genreNames   map[int]string // ID do TMDB -> nome em português
 }
 
 func (s *scorer) age(c *candidate) int {
@@ -114,7 +116,14 @@ var intensityLabels = map[string]string{"light": "leve", "moderate": "de intensi
 
 // eraScore aplica a preferência permanente de época (0..1). "Todas as épocas" é neutro (0,5)
 // para qualquer ano, de propósito: nenhuma década é privilegiada.
+//
+// Se a pessoa respondeu a pergunta de época hoje (moderno, clássico, qualquer época ou
+// surpresa), essa resposta substitui a preferência do perfil neste sorteio: a época passa a
+// contar só no contexto, e aqui fica neutra. O intervalo obrigatório continua sendo filtro.
 func (s *scorer) eraScore(c *candidate) float64 {
+	if s.answers.Era != "" && !s.answers.Surprise {
+		return 0.5
+	}
 	switch s.prefs.Mode {
 	case "modern":
 		switch {
@@ -159,6 +168,32 @@ func (s *scorer) eraScore(c *candidate) float64 {
 	default:
 		return 0.5
 	}
+}
+
+// surpriseDecade sorteia uma década (de 1930 até a atual) para a "época surpresa", com mais
+// chance para as que menos aparecem no gosto da pessoa. Sem histórico, todas têm a mesma chance.
+func (s *scorer) surpriseDecade(rng *rand.Rand) (from, to int) {
+	var decades []int
+	var weights []float64
+	sum := 0.0
+	for d := 1930; d <= decade(s.now.Year()); d += 10 {
+		w := 1.0
+		if s.taste.maxDecade > 0 {
+			w = 0.15 + (1 - s.taste.DecadeShare[d]/s.taste.maxDecade)
+		}
+		decades = append(decades, d)
+		weights = append(weights, w)
+		sum += w
+	}
+	x := rng.Float64() * sum
+	for i, w := range weights {
+		if x < w {
+			return decades[i], decades[i] + 9
+		}
+		x -= w
+	}
+	last := decades[len(decades)-1]
+	return last, last + 9
 }
 
 func (s *scorer) inCustomRange(c *candidate) bool {
@@ -268,8 +303,18 @@ func (s *scorer) scoreContext(c *candidate) {
 			hit := intersects(c.GenreIDs, m.Genres)
 			add(boolScore(hit))
 			if hit {
-				c.contextReasons = append(c.contextReasons, reason{1, "você pediu " + m.Label,
-					fmt.Sprintf("Você pediu %s: %s.", m.Label, strings.ToLower(strings.Join(c.genres, ", ")))})
+				// Cita só os gêneros do filme que atendem ao pedido.
+				matched := []string{}
+				for _, id := range c.GenreIDs {
+					if name := s.genreNames[id]; name != "" && slices.Contains(m.Genres, id) {
+						matched = append(matched, strings.ToLower(name))
+					}
+				}
+				detail := fmt.Sprintf("Você pediu %s.", m.Label)
+				if len(matched) > 0 {
+					detail = fmt.Sprintf("Você pediu %s, e ele é de %s.", m.Label, joinTitles(matched))
+				}
+				c.contextReasons = append(c.contextReasons, reason{1, "você pediu " + m.Label, detail})
 			}
 		}
 	}
@@ -312,6 +357,18 @@ func (s *scorer) scoreContext(c *candidate) {
 		if v == 1 {
 			c.contextReasons = append(c.contextReasons, reason{0.9, fmt.Sprintf("você quis um clássico, e este é um clássico reconhecido de %d", c.year),
 				fmt.Sprintf("Clássico reconhecido: de %d, com nota %s e %s votos no TMDB.", c.year, decimal(c.VoteAverage), thousands(c.VoteCount))})
+		}
+	case "surprise":
+		// Época surpresa: favorece as décadas que menos aparecem no que a pessoa gostou.
+		// Sem histórico de décadas, todas valem igual (nada é presumido).
+		v := 0.5
+		if s.taste.maxDecade > 0 && c.year > 0 {
+			v = 1 - s.taste.decadeAffinity(c.year)
+		}
+		add(v)
+		if v >= 0.8 && s.taste.maxDecade > 0 {
+			c.contextReasons = append(c.contextReasons, reason{0.7, fmt.Sprintf("você pediu uma época surpresa, e filmes dos anos %d quase não aparecem no seu diário", decade(c.year)),
+				fmt.Sprintf("Época surpresa: filmes dos anos %d quase não aparecem entre os que você curtiu.", decade(c.year))})
 		}
 	}
 	switch a.Discover {

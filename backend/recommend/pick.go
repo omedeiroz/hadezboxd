@@ -98,10 +98,11 @@ func (r *Recommender) Pick(ctx context.Context, in Input) (*Result, error) {
 		genreNames[g.ID] = g.Name
 	}
 
-	taste := BuildTaste(in.Entries, in.Favorites)
-	r.addPeople(ctx, taste, in.Entries)
+	entries := r.withUnloggedFavorites(ctx, in.Entries, in.Favorites)
+	taste := BuildTaste(entries, in.Favorites)
+	r.addPeople(ctx, taste, entries)
 
-	s := &scorer{cfg: cfg, taste: taste, prefs: in.Prefs, answers: answers, now: in.Now, recentGenres: map[string]int{}}
+	s := &scorer{cfg: cfg, taste: taste, prefs: in.Prefs, answers: answers, now: in.Now, recentGenres: map[string]int{}, genreNames: genreNames}
 	r.addRecentGenres(ctx, s, in.Recent)
 
 	hard := r.hardFilters(s, answers)
@@ -369,6 +370,21 @@ func (r *Recommender) gather(ctx context.Context, s *scorer, a Answers, h hardFi
 			}
 		}), 10})
 	}
+	if a.Era == "surprise" {
+		// Uma década sorteada, de preferência entre as que a pessoa menos assiste.
+		from, to := s.surpriseDecade(rng)
+		if (h.yearTo == 0 || from <= h.yearTo) && (h.yearFrom == 0 || to >= h.yearFrom) {
+			sources = append(sources, source{with(func(p *services.DiscoverParams) {
+				p.SortBy, p.VoteCountMin = "vote_average.desc", 200
+				if f := fmt.Sprintf("%04d-01-01", from); f > p.ReleasedFrom {
+					p.ReleasedFrom = f
+				}
+				if t := fmt.Sprintf("%04d-12-31", to); t < p.ReleasedTo {
+					p.ReleasedTo = t
+				}
+			}), 5})
+		}
+	}
 	if a.Discover == "obscure" || a.Surprise {
 		sources = append(sources, source{with(func(p *services.DiscoverParams) {
 			p.SortBy, p.VoteCountMin, p.VoteCountMax, p.VoteAvgMin = "vote_average.desc", 40, s.cfg.ObscureMaxVotes, 6.8
@@ -422,6 +438,52 @@ func (r *Recommender) gather(ctx context.Context, s *scorer, a Answers, h hardFi
 		return nil, lastErr
 	}
 	return pool, nil
+}
+
+// withUnloggedFavorites: um favorito do perfil que não está no diário também revela gosto.
+// Busca gêneros, direção e ano dele no TMDB e o trata, só em memória, como filme favoritado
+// (sem nota nem curtida: nada é inventado nem gravado).
+func (r *Recommender) withUnloggedFavorites(ctx context.Context, entries []Entry, favorites []int) []Entry {
+	logged := map[int]bool{}
+	for _, e := range entries {
+		logged[e.TmdbID] = true
+	}
+	var missing []int
+	for _, id := range favorites {
+		if !logged[id] {
+			missing = append(missing, id)
+		}
+	}
+	if len(missing) == 0 {
+		return entries
+	}
+	found := make([]*services.MovieDetails, len(missing))
+	var wg sync.WaitGroup
+	for i, id := range missing {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if d, err := r.Source.Details(ctx, id); err == nil {
+				found[i] = d
+			}
+		}()
+	}
+	wg.Wait()
+	out := slices.Clone(entries)
+	for _, d := range found {
+		if d == nil {
+			continue
+		}
+		e := Entry{TmdbID: d.ID, Title: d.Title, Genres: d.Genres, Director: strings.Join(d.Directors, ", "), Favorite: true}
+		if e.Director == "" {
+			e.Director = d.Director
+		}
+		if d.Year != nil {
+			e.Year = *d.Year
+		}
+		out = append(out, e)
+	}
+	return out
 }
 
 // addPeople busca elenco e idioma dos filmes que mais revelam gosto (com cache no serviço).
