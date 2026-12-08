@@ -2119,8 +2119,8 @@ a.poster:focus-visible {
 
 .favorite-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
 }
 
 .favorite-grid .poster {
@@ -2559,4 +2559,392 @@ button.poster-slot:focus-visible::after {
   .profile-stat {
     padding: 0 10px;
   }
+}
+
+/* ---------- Filtros do diário e da lista de filmes ---------- */
+
+.diary-controls {
+  margin: 0 0 18px;
+}
+
+.diary-controls-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 14px;
+}
+
+.diary-search {
+  flex: 1 1 220px;
+  min-width: 180px;
+}
+
+.diary-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.075em;
+  text-transform: uppercase;
+}
+
+.diary-filter select {
+  height: 34px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 3px;
+  background: var(--surface);
+  box-shadow: inset 0 -1px 0 var(--panel);
+  color: var(--text-light);
+  font: inherit;
+  font-size: 13px;
+  letter-spacing: normal;
+  text-transform: none;
+  cursor: pointer;
+}
+
+.diary-filter select:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+}
+
+.diary-summary-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 18px;
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--blue);
+  font: inherit;
+  cursor: pointer;
+}
+
+.link-button:hover {
+  color: var(--white);
+}
+
+.ratings-average {
+  margin: -4px 0 10px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.ratings-average strong {
+  color: var(--green);
+  font-weight: 400;
+}
+
+/* ---------- Sortear meu próximo filme ---------- */
+
+.pick-page {
+  padding-top: 40px;
+  padding-bottom: 40px;
+}
+
+.pick-header {
+  margin-bottom: 26px;
+}
+
+.pick-lead {
+  max-width: 640px;
+  margin: 8px 0 0;
+  color: var(--text);
+}
+
+.pick-start {
+  margin-top: 16px;
+}
+
+.pick-card {
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr);
+  gap: 36px;
+  align-items: start;
+  transition: opacity 0.15s;
+}
+
+.pick-card.is-drawing {
+  opacity: 0.5;
+}
+
+.pick-poster .poster {
+  box-shadow: 0 0 20px rgba(0, 0, 0, 0.6);
+}
+
+.pick-info .slugs {
+  margin: 14px 0;
+}
+
+.pick-title {
+  margin: 6px 0 0;
+  color: var(--white);
+  font-family: var(--serif);
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.pick-title a {
+  color: inherit;
+  margin-right: 12px;
+}
+
+.pick-title a:hover {
+  color: var(--white);
+  text-decoration: underline;
+}
+
+.pick-title .film-year {
+  font-family: var(--sans, inherit);
+  font-size: 18px;
+  font-weight: 400;
+}
+
+.pick-meta {
+  margin: 10px 0 0;
+  color: var(--text);
+  font-size: 14px;
+}
+
+.pick-overview {
+  max-width: 640px;
+  margin: 0;
+  color: var(--text-light);
+  font-family: var(--serif);
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.pick-registered {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 18px 0 0;
+  color: var(--green);
+  font-size: 13px;
+}
+
+.pick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin-top: 24px;
+}
+
+.pick-link {
+  color: var(--text);
+  font-size: 13px;
+}
+
+.pick-link:hover {
+  color: var(--white);
+}
+
+@media (max-width: 640px) {
+  .pick-card {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .pick-poster {
+    width: 160px;
+  }
+
+  .pick-title {
+    font-size: 26px;
+  }
+}
+/* Questionário do sorteio */
+
+.pick-quiz {
+  display: grid;
+  gap: 22px;
+  max-width: 860px;
+}
+
+.pick-quiz-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--bg-2);
+}
+
+.pick-quiz-hint {
+  margin: 0;
+  color: var(--text);
+  font-size: 13px;
+}
+
+.pick-question {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.pick-question legend {
+  margin-bottom: 10px;
+  padding: 0;
+  color: var(--text-light);
+  font-size: 15px;
+}
+
+.pick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pick-chip {
+  padding: 6px 12px;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-light);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.pick-chip:hover {
+  border-color: var(--text);
+  color: var(--white);
+}
+
+.pick-chip.is-on {
+  border-color: var(--green-button);
+  background: var(--green-button);
+  color: var(--white);
+}
+
+.pick-chip--avoid.is-on {
+  border-color: #c94f4f;
+  background: rgba(201, 79, 79, 0.2);
+  color: #ffb3b3;
+  text-decoration: line-through;
+}
+
+.pick-quiz-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+/* Explicação do resultado */
+
+.pick-why {
+  max-width: 640px;
+  margin-top: 22px;
+  padding: 14px 16px;
+  border-left: 3px solid var(--green);
+  background: var(--bg-2);
+}
+
+.pick-why .section-heading {
+  margin: 0 0 8px;
+}
+
+.pick-summary {
+  margin: 0;
+  color: var(--text-light);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.pick-reasons {
+  margin: 10px 0 0;
+  padding-left: 18px;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.pick-relaxed {
+  margin: 10px 0 0;
+  color: #e0b050;
+  font-size: 13px;
+}
+
+.pick-none {
+  max-width: 760px;
+  margin-bottom: 26px;
+  padding: 18px;
+  border: 1px solid var(--line-2);
+  border-radius: 4px;
+  background: var(--bg-2);
+}
+
+.pick-none p {
+  margin: 0 0 12px;
+}
+
+/* Preferência de época (configurações) */
+
+.pick-prefs {
+  margin-top: 40px;
+  padding-top: 30px;
+  border-top: 1px solid var(--line);
+}
+
+.pick-prefs-options {
+  display: grid;
+  gap: 10px;
+}
+
+.pick-prefs-option,
+.pick-prefs-strict {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: var(--text-light);
+  cursor: pointer;
+}
+
+.pick-prefs-option input,
+.pick-prefs-strict input {
+  margin-top: 4px;
+  accent-color: var(--green-button);
+}
+
+.pick-prefs-option strong {
+  display: block;
+  font-weight: 400;
+}
+
+.pick-prefs-option small,
+.pick-prefs-strict small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.pick-prefs-range {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 14px 18px;
+}
+
+.pick-prefs-range .auth-field {
+  width: 120px;
+}
+
+.pick-prefs-saved {
+  margin-left: 12px;
+  color: var(--green);
+  font-size: 13px;
 }

@@ -12,6 +12,7 @@ import { DiaryPage } from './pages/DiaryPage'
 import { FilmPage } from './pages/FilmPage'
 import { HomePage, PopularPage } from './pages/HomePage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { PickPage } from './pages/PickPage'
 import { LikesPage, ProfilePage, ReviewsPage, WatchedFilmsPage } from './pages/ProfilePages'
 import { SettingsPage } from './pages/SettingsPage'
 import { SearchPage } from './pages/SearchPage'
@@ -60,6 +61,7 @@ export default function App() {
             <Route path="/meus-filmes" element={<RequireAuth><WatchedFilmsPage /></RequireAuth>} />
             <Route path="/resenhas" element={<RequireAuth><ReviewsPage /></RequireAuth>} />
             <Route path="/curtidos" element={<RequireAuth><LikesPage /></RequireAuth>} />
+            <Route path="/sortear" element={<RequireAuth><PickPage /></RequireAuth>} />
             <Route path="/entrar" element={<SignInPage />} />
             <Route path="/criar-conta" element={<SignUpPage />} />
             <Route path="/busca" element={<SearchPage />} />

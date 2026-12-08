@@ -32,6 +32,7 @@ export function Header({ overlay, onLog }: HeaderProps) {
             Filmes
           </NavLink>
           {user && <NavLink to="/diario">Diário</NavLink>}
+          {user && <NavLink to="/sortear">Sortear</NavLink>}
         </nav>
 
         <HeaderSearch />
@@ -101,6 +102,7 @@ const MENU_GROUPS = [
     { to: '/resenhas', label: 'Resenhas' },
     { to: '/curtidos', label: 'Curtidos' },
   ],
+  [{ to: '/sortear', label: 'Sortear meu próximo filme' }],
   [{ to: '/configuracoes', label: 'Configurações' }],
 ]
 

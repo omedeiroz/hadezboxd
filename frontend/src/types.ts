@@ -24,6 +24,41 @@ export interface MovieDetails extends MovieSummary {
   tagline: string
 }
 
+export interface Genre {
+  id: number
+  name: string
+}
+
+/** Respostas do questionário do sorteio. Valem só para os sorteios de agora; nunca vão para o perfil. */
+export interface PickAnswers {
+  mood?: string
+  time?: string
+  discover?: string
+  intensity?: string
+  era?: string
+  /** IDs de gêneros (TMDB) a evitar hoje. */
+  avoid?: number[]
+}
+
+export interface PickResult {
+  movie: MovieDetails
+  summary: string
+  reasons: string[]
+  /** Preferências do momento que precisaram ser flexibilizadas. */
+  relaxed: string[] | null
+  mode: 'answers' | 'profile' | 'surprise'
+}
+
+export type EraMode = 'modern' | 'modern_open' | 'all' | 'classics' | 'custom'
+
+/** Preferência permanente de época, guardada no perfil. */
+export interface PickPreferences {
+  era: EraMode
+  year_from: number | null
+  year_to: number | null
+  year_strict: boolean
+}
+
 export interface CastMember {
   name: string
   character: string

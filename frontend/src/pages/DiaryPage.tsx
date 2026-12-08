@@ -1,6 +1,9 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { api } from '../api'
+import { DiaryControls } from '../components/DiaryControls'
+import { applyQuery } from '../diaryView'
+import { useDiaryQuery } from '../useDiaryQuery'
 import { PencilIcon, ReviewIcon } from '../components/icons'
 import { LikeButton } from '../components/LikeButton'
 import { LogModal } from '../components/LogModal'
@@ -18,7 +21,12 @@ export function DiaryPage() {
   const diary = useAsync(() => api.diary(), [])
   const [editing, setEditing] = useState<DiaryEntry | null>(null)
   const likes = useLikeToggle(diary.setData)
-  const entries = diary.data ?? []
+  const profile = useAsync(() => api.profile(), [])
+  const [query, setQuery, clearQuery] = useDiaryQuery()
+  const entries = useMemo(() => diary.data ?? [], [diary.data])
+  const favoriteIds = useMemo(() => new Set(profile.data?.favorites.map((f) => f.tmdb_id)), [profile.data])
+  const visible = useMemo(() => applyQuery(entries, query, favoriteIds), [entries, query, favoriteIds])
+  const groupByMonth = query.sort.startsWith('watched')
 
   function replace(saved: DiaryEntry) {
     diary.setData(sortDiary(entries.map((e) => (e.tmdb_id === saved.tmdb_id ? saved : e))))
@@ -54,6 +62,26 @@ export function DiaryPage() {
       )}
 
       {entries.length > 0 && (
+        <DiaryControls
+          entries={entries}
+          visible={visible}
+          query={query}
+          onChange={setQuery}
+          onClear={clearQuery}
+          hasFavorites={favoriteIds.size > 0}
+        />
+      )}
+
+      {entries.length > 0 && visible.length === 0 && (
+        <Empty>
+          <p className="empty-title">Nenhum filme com esses filtros.</p>
+          <button type="button" className="button" onClick={clearQuery}>
+            Limpar filtros
+          </button>
+        </Empty>
+      )}
+
+      {visible.length > 0 && (
         <table className="diary-table">
           <thead>
             <tr>
@@ -70,9 +98,10 @@ export function DiaryPage() {
             </tr>
           </thead>
           <tbody>
-            {entries.map((entry, index) => {
+            {visible.map((entry, index) => {
+              // Agrupa por mês só quando a lista está em ordem de data; nas outras ordens cada linha mostra a sua.
               const month = entry.watched_at.slice(0, 7)
-              const newMonth = index === 0 || entries[index - 1].watched_at.slice(0, 7) !== month
+              const newMonth = !groupByMonth || index === 0 || visible[index - 1].watched_at.slice(0, 7) !== month
               return (
                 <tr key={entry.id} className={newMonth ? 'is-new-month' : undefined}>
                   <td className="col-month">

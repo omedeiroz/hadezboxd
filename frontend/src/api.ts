@@ -2,9 +2,13 @@ import type {
   Credits,
   DiaryEntry,
   DiaryInput,
+  Genre,
   Health,
   MovieDetails,
   MoviePage,
+  PickAnswers,
+  PickPreferences,
+  PickResult,
   Profile,
   ProfileInput,
   SignUpInput,
@@ -20,11 +24,14 @@ const BACKEND_OFFLINE =
 export class ApiError extends Error {
   status: number
   code: string
+  /** O corpo de erro completo, para respostas com campos extras (ex.: sugestões do sorteio). */
+  details: Record<string, unknown> | null
 
-  constructor(message: string, status: number, code: string) {
+  constructor(message: string, status: number, code: string, details: Record<string, unknown> | null = null) {
     super(message)
     this.status = status
     this.code = code
+    this.details = details
   }
 }
 
@@ -56,7 +63,9 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     if (response.status === 401 && body?.code === 'unauthorized' && !path.startsWith('/auth/')) {
       window.dispatchEvent(new Event(UNAUTHORIZED_EVENT))
     }
-    if (body?.error) throw new ApiError(body.error, response.status, body.code ?? 'http_error')
+    if (body?.error) {
+      throw new ApiError(body.error, response.status, body.code ?? 'http_error', body as Record<string, unknown>)
+    }
     // Sem JSON de erro: o proxy do Vite não alcançou o backend.
     if (response.status >= 500) throw new ApiError(BACKEND_OFFLINE, response.status, 'backend_offline')
     throw new ApiError(`Erro inesperado (${response.status}).`, response.status, 'http_error')
@@ -90,6 +99,16 @@ export const api = {
     request<MoviePage>(`/movies/search?query=${encodeURIComponent(query)}&page=${page}`),
   movie: (id: number) => request<MovieDetails>(`/movies/${id}`),
   credits: (id: number) => request<Credits>(`/movies/${id}/credits`),
+  genres: () => request<Genre[]>('/movies/genres'),
+  /**
+   * Sorteia um filme fora do diário. As respostas valem só para este sorteio (vão na URL, nada
+   * é gravado); `recent` são os últimos sorteios, o mais novo primeiro.
+   */
+  pick: (answers: PickAnswers | 'surprise', recent: number[]) =>
+    request<PickResult>(`/pick?${pickQuery(answers, recent)}`),
+  pickPreferences: () => request<PickPreferences>('/preferences'),
+  updatePickPreferences: (input: PickPreferences) =>
+    request<PickPreferences>('/preferences', { method: 'PUT', body: JSON.stringify(input) }),
 
   diary: () => request<DiaryEntry[]>('/diary'),
   diaryEntry: async (tmdbId: number): Promise<DiaryEntry | null> => {
@@ -103,6 +122,21 @@ export const api = {
   saveEntry: (input: DiaryInput) =>
     request<DiaryEntry>('/diary', { method: 'POST', body: JSON.stringify(input) }),
   deleteEntry: (tmdbId: number) => request<void>(`/diary/${tmdbId}`, { method: 'DELETE' }),
+}
+
+export function pickQuery(answers: PickAnswers | 'surprise', recent: number[]): string {
+  const params = new URLSearchParams()
+  if (answers === 'surprise') {
+    params.set('surprise', '1')
+  } else {
+    for (const key of ['mood', 'time', 'discover', 'intensity', 'era'] as const) {
+      const value = answers[key]
+      if (value) params.set(key, value)
+    }
+    if (answers.avoid?.length) params.set('avoid', answers.avoid.join(','))
+  }
+  if (recent.length) params.set('recent', recent.join(','))
+  return params.toString()
 }
 
 export function imageUrl(path: string | null | undefined, size: string): string | null {

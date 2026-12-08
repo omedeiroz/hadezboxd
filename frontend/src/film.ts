@@ -1,6 +1,9 @@
 import { today } from './format'
 import type { DiaryEntry, DiaryInput, FilmInfo, LogFields, MovieDetails } from './types'
 
+/** Quantos filmes favoritos o perfil mostra; o mesmo limite do backend (maxFavorites). */
+export const FAVORITE_SLOTS = 5
+
 export function filmFromDetails(movie: MovieDetails): FilmInfo {
   return {
     tmdb_id: movie.id,

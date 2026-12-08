@@ -3,20 +3,24 @@ import { useNavigate } from 'react-router'
 import { api } from '../api'
 import { useAuth } from '../auth'
 import { CloseIcon, PlusIcon } from '../components/icons'
+import { PickPreferencesForm } from '../components/PickPreferencesForm'
 import { Poster } from '../components/Poster'
 import { FilmSearchModal } from '../components/QuickLogModal'
 import { ErrorBox, Loading } from '../components/Status'
+import { FAVORITE_SLOTS } from '../film'
 import { errorMessage } from '../format'
 import { useAsync, useDocumentTitle } from '../hooks'
 import type { FavoriteFilm } from '../types'
 
 type Slots = (FavoriteFilm | null)[]
 
+const POSITIONS = Array.from({ length: FAVORITE_SLOTS }, (_, i) => i + 1)
+
 function toSlots(favorites: FavoriteFilm[]): Slots {
-  return [1, 2, 3, 4].map((position) => favorites.find((f) => f.position === position) ?? null)
+  return POSITIONS.map((position) => favorites.find((f) => f.position === position) ?? null)
 }
 
-/** "Editar perfil": nome de exibição, bio e os 4 filmes favoritos. */
+/** "Editar perfil": nome de exibição, bio e os 5 filmes favoritos. */
 export function SettingsPage() {
   useDocumentTitle('Editar perfil')
   const { user, updateUser } = useAuth()
@@ -25,7 +29,7 @@ export function SettingsPage() {
 
   const [displayName, setDisplayName] = useState('')
   const [bio, setBio] = useState('')
-  const [slots, setSlots] = useState<Slots>([null, null, null, null])
+  const [slots, setSlots] = useState<Slots>(() => POSITIONS.map(() => null))
   const [picking, setPicking] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -168,6 +172,8 @@ export function SettingsPage() {
           </div>
         </form>
       )}
+
+      <PickPreferencesForm />
 
       {picking !== null && (
         <FilmSearchModal

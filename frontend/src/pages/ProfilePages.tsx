@@ -1,6 +1,10 @@
+import { useMemo } from 'react'
 import { Link } from 'react-router'
 import { api } from '../api'
 import { useAuth } from '../auth'
+import { DiaryControls } from '../components/DiaryControls'
+import { applyQuery, ratingStats } from '../diaryView'
+import { useDiaryQuery } from '../useDiaryQuery'
 import { HeartIcon } from '../components/icons'
 import { Poster, PosterCard } from '../components/Poster'
 import { ProfileHeader } from '../components/ProfileHeader'
@@ -9,6 +13,9 @@ import { dayOf, monthShort, starsText, watchedText } from '../format'
 import { useAsync, useDocumentTitle } from '../hooks'
 import type { DiaryEntry } from '../types'
 import { useLikeToggle } from '../useLikeToggle'
+import { FAVORITE_SLOTS } from '../film'
+
+const FAVORITE_POSITIONS = Array.from({ length: FAVORITE_SLOTS }, (_, i) => i + 1)
 
 function useMyDiary() {
   const { user } = useAuth()
@@ -68,7 +75,7 @@ export function ProfilePage() {
                 <span>Filmes favoritos</span>
               </h2>
               <div className="favorite-grid">
-                {[1, 2, 3, 4].map((position) => {
+                {FAVORITE_POSITIONS.map((position) => {
                   const fav = favorites.find((f) => f.position === position)
                   return fav ? (
                     <Poster
@@ -92,7 +99,7 @@ export function ProfilePage() {
               </div>
               {favorites.length === 0 && (
                 <p className="profile-hint">
-                  Escolha seus 4 filmes favoritos em <Link to="/configuracoes">Editar perfil</Link>.
+                  Escolha seus {FAVORITE_SLOTS} filmes favoritos em <Link to="/configuracoes">Editar perfil</Link>.
                 </p>
               )}
             </section>
@@ -106,7 +113,7 @@ export function ProfilePage() {
                 <p className="profile-hint">Nenhum filme registrado ainda.</p>
               ) : (
                 <div className="favorite-grid">
-                  {entries.slice(0, 4).map((entry) => (
+                  {entries.slice(0, FAVORITE_SLOTS).map((entry) => (
                     <PosterCard
                       key={entry.id}
                       tmdbId={entry.tmdb_id}
@@ -183,6 +190,8 @@ function RatingsChart({ entries }: { entries: DiaryEntry[] }) {
     return { value, count: rated.filter((e) => e.rating === value).length }
   })
   const max = Math.max(1, ...buckets.map((b) => b.count))
+  const { average } = ratingStats(entries)
+  const unrated = entries.length - rated.length
 
   return (
     <section className="profile-section">
@@ -190,6 +199,12 @@ function RatingsChart({ entries }: { entries: DiaryEntry[] }) {
         <span>Avaliações</span>
         <span className="section-count">{rated.length.toLocaleString('pt-BR')}</span>
       </h2>
+      {average !== null && (
+        <p className="ratings-average">
+          Média <strong>{average.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} ★</strong>
+          {unrated > 0 && <span> · {countLabel(unrated, 'filme sem nota fica', 'filmes sem nota ficam')} de fora</span>}
+        </p>
+      )}
       <div className="ratings-chart">
         <span className="rating ratings-chart-end" aria-hidden="true">
           ★
@@ -248,25 +263,52 @@ function FilmGrid({ entries, likes }: { entries: DiaryEntry[]; likes: ReturnType
 
 export function WatchedFilmsPage() {
   useDocumentTitle('Seus filmes')
+  const { user } = useAuth()
   const diary = useMyDiary()
   const likes = useLikeToggle(diary.setData)
+  const profile = useAsync(() => api.profile(), [user?.id])
+  const [query, setQuery, clearQuery] = useDiaryQuery()
+  const favoriteIds = useMemo(() => new Set(profile.data?.favorites.map((f) => f.tmdb_id)), [profile.data])
+
   return (
     <ProfileShell diary={diary}>
-      {(entries) => (
-        <>
-          <h2 className="section-heading">
-            <span>Assistidos</span>
-            <span className="section-count">{countLabel(entries.length, 'filme', 'filmes')}</span>
-          </h2>
-          {entries.length === 0 ? (
-            <Empty>
-              <p className="empty-title">Você ainda não registrou nenhum filme.</p>
-            </Empty>
-          ) : (
-            <FilmGrid entries={entries} likes={likes} />
-          )}
-        </>
-      )}
+      {(entries) => {
+        const visible = applyQuery(entries, query, favoriteIds)
+        return (
+          <>
+            <h2 className="section-heading">
+              <span>Assistidos</span>
+              <span className="section-count">{countLabel(entries.length, 'filme', 'filmes')}</span>
+            </h2>
+            {entries.length === 0 ? (
+              <Empty>
+                <p className="empty-title">Você ainda não registrou nenhum filme.</p>
+              </Empty>
+            ) : (
+              <>
+                <DiaryControls
+                  entries={entries}
+                  visible={visible}
+                  query={query}
+                  onChange={setQuery}
+                  onClear={clearQuery}
+                  hasFavorites={favoriteIds.size > 0}
+                />
+                {visible.length === 0 ? (
+                  <Empty>
+                    <p className="empty-title">Nenhum filme com esses filtros.</p>
+                    <button type="button" className="button" onClick={clearQuery}>
+                      Limpar filtros
+                    </button>
+                  </Empty>
+                ) : (
+                  <FilmGrid entries={visible} likes={likes} />
+                )}
+              </>
+            )}
+          </>
+        )
+      }}
     </ProfileShell>
   )
 }
