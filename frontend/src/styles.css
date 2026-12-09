@@ -2948,3 +2948,40 @@ button.poster-slot:focus-visible::after {
   color: var(--green);
   font-size: 13px;
 }
+/* ---------- Importar filmes ---------- */
+.import-page { padding-bottom: 48px; }
+.import-lead { max-width: 680px; color: var(--text-light); line-height: 1.5; margin-bottom: 20px; }
+.import-input { display: flex; flex-direction: column; gap: 10px; }
+.import-file { align-self: flex-start; cursor: pointer; }
+.import-text { min-height: 140px; font-family: ui-monospace, Consolas, monospace; font-size: 12px; resize: vertical; }
+.import-fileinfo { background: var(--surface); border-radius: 4px; padding: 12px 14px; color: var(--text-light); }
+.import-fileinfo p { margin: 0 0 6px; }
+.import-warnings { margin: 8px 0 0; padding-left: 18px; color: var(--orange); font-size: 13px; }
+.import-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 12px; }
+.import-actions--sticky { position: sticky; bottom: 0; background: var(--bg); padding: 12px 0; border-top: 1px solid var(--line); }
+.import-review { margin-top: 24px; }
+.import-counts { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.import-count { background: var(--surface); border-radius: 12px; padding: 4px 10px; font-size: 13px; color: var(--text-light); }
+.import-count--found { color: var(--green); }
+.import-count--ambiguous, .import-count--error { color: var(--orange); }
+.import-group { border-top: 1px solid var(--line); padding: 10px 0; }
+.import-group > summary { cursor: pointer; color: var(--bright); font-weight: 600; padding: 4px 0; }
+.import-bulk { display: flex; gap: 16px; margin: 8px 0; }
+.import-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.import-row { padding: 6px 0; border-bottom: 1px solid rgba(68, 85, 102, 0.4); }
+.import-row-head { color: var(--text-light); }
+.import-line { color: var(--muted); font-size: 12px; margin-right: 4px; }
+.import-message { margin: 4px 0 0; font-size: 13px; color: var(--text); }
+.import-candidates { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.import-pick { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+.import-pick input { margin-top: 6px; accent-color: var(--green); }
+.import-pick.is-disabled { opacity: 0.55; cursor: not-allowed; }
+.import-pick--none { color: var(--muted); font-size: 13px; align-items: center; }
+.import-pick--none input { margin-top: 0; }
+.import-candidate { display: flex; gap: 10px; align-items: flex-start; }
+.import-candidate .poster { width: 46px; flex: none; }
+.import-candidate strong { color: var(--bright); }
+.import-original { color: var(--muted); font-size: 13px; }
+.import-badge { margin-left: 8px; font-size: 11px; background: var(--panel); color: var(--bright); border-radius: 3px; padding: 1px 6px; }
+.import-overview { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; max-width: 620px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.import-result { margin-top: 12px; color: var(--text-light); }

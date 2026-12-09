@@ -4,6 +4,10 @@ import type {
   DiaryInput,
   Genre,
   Health,
+  ImportCommitItem,
+  ImportCommitResult,
+  ImportPreview,
+  ImportRow,
   MovieDetails,
   MoviePage,
   PickAnswers,
@@ -109,6 +113,13 @@ export const api = {
   pickPreferences: () => request<PickPreferences>('/preferences'),
   updatePickPreferences: (input: PickPreferences) =>
     request<PickPreferences>('/preferences', { method: 'PUT', body: JSON.stringify(input) }),
+
+  /** Confere uma lista de filmes sem gravar nada. */
+  importPreview: (movies: ImportRow[]) =>
+    request<ImportPreview>('/import/preview', { method: 'POST', body: JSON.stringify({ movies }) }),
+  /** Grava no diário só os filmes confirmados; nunca altera registros existentes. */
+  importCommit: (items: ImportCommitItem[]) =>
+    request<ImportCommitResult>('/import/commit', { method: 'POST', body: JSON.stringify({ items }) }),
 
   diary: () => request<DiaryEntry[]>('/diary'),
   diaryEntry: async (tmdbId: number): Promise<DiaryEntry | null> => {

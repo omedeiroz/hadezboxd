@@ -102,7 +102,7 @@ const MENU_GROUPS = [
     { to: '/resenhas', label: 'Resenhas' },
     { to: '/curtidos', label: 'Curtidos' },
   ],
-  [{ to: '/sortear', label: 'Sortear meu próximo filme' }],
+  [{ to: '/sortear', label: 'Sortear meu próximo filme' }, { to: '/importar', label: 'Importar filmes' }],
   [{ to: '/configuracoes', label: 'Configurações' }],
 ]
 

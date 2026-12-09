@@ -11,6 +11,7 @@ import { SignInPage, SignUpPage } from './pages/AuthPages'
 import { DiaryPage } from './pages/DiaryPage'
 import { FilmPage } from './pages/FilmPage'
 import { HomePage, PopularPage } from './pages/HomePage'
+import { ImportPage } from './pages/ImportPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { PickPage } from './pages/PickPage'
 import { LikesPage, ProfilePage, ReviewsPage, WatchedFilmsPage } from './pages/ProfilePages'
@@ -62,6 +63,7 @@ export default function App() {
             <Route path="/resenhas" element={<RequireAuth><ReviewsPage /></RequireAuth>} />
             <Route path="/curtidos" element={<RequireAuth><LikesPage /></RequireAuth>} />
             <Route path="/sortear" element={<RequireAuth><PickPage /></RequireAuth>} />
+            <Route path="/importar" element={<RequireAuth><ImportPage /></RequireAuth>} />
             <Route path="/entrar" element={<SignInPage />} />
             <Route path="/criar-conta" element={<SignUpPage />} />
             <Route path="/busca" element={<SearchPage />} />

@@ -140,3 +140,68 @@ export interface DiaryEntry extends DiaryInput {
   created_at: string
   updated_at: string
 }
+
+export interface ImportRow {
+  title: string
+  year: number
+  watched?: boolean
+  rating?: number | null
+  liked?: boolean
+}
+
+export type ImportStatus =
+  | 'found'
+  | 'ambiguous'
+  | 'not_found'
+  | 'in_diary'
+  | 'duplicate'
+  | 'invalid'
+  | 'not_watched'
+  | 'error'
+
+export interface ImportCandidate {
+  tmdb_id: number
+  title: string
+  original_title: string
+  year: number
+  poster_path: string
+  overview: string
+  exact_title: boolean
+  in_diary: boolean
+}
+
+export interface ImportItem {
+  line: number
+  title: string
+  year: number
+  rating: number | null
+  liked: boolean
+  status: ImportStatus
+  message: string
+  match?: ImportCandidate
+  candidates?: ImportCandidate[]
+  same_as_line?: number
+}
+
+export interface ImportPreview {
+  items: ImportItem[]
+  summary: { total: number; counts: Partial<Record<ImportStatus, number>> }
+}
+
+export interface ImportCommitItem {
+  tmdb_id: number
+  rating?: number | null
+  liked?: boolean
+}
+
+export interface ImportCommitEntry {
+  tmdb_id: number
+  title?: string
+  reason?: string
+}
+
+export interface ImportCommitResult {
+  created: ImportCommitEntry[]
+  skipped: ImportCommitEntry[]
+  failed: ImportCommitEntry[]
+}
