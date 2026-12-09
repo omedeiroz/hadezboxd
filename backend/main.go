@@ -92,6 +92,12 @@ func main() {
 	diary.POST("", diaryHandler.Upsert)
 	diary.DELETE("/:tmdbId", diaryHandler.Delete)
 
+	// Importação de listas: a prévia não grava nada; o commit só cria registros novos.
+	importHandler := handlers.NewImportHandler(db, tmdb)
+	imports := api.Group("/import", handlers.RequireUser)
+	imports.POST("/preview", importHandler.Preview)
+	imports.POST("/commit", importHandler.Commit)
+
 	router.NoRoute(func(c *gin.Context) {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Rota não encontrada.", "code": "not_found"})
 	})

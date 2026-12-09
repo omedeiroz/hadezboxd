@@ -25,6 +25,8 @@ const (
 	cacheTTL         = 10 * time.Minute
 	cacheMaxEntries  = 500
 	maxResponseBytes = 5 << 20
+	maxAttempts      = 3               // 1 tentativa + 2 novas, em limite de requisições ou falha temporária
+	maxRetryWait     = 5 * time.Second // nunca espera mais que isso entre tentativas
 	MaxPage          = 500
 )
 
@@ -152,9 +154,12 @@ type tmdbDetails struct {
 }
 
 type TMDBService struct {
-	token  string
-	client *http.Client
-	cache  *responseCache
+	token   string
+	client  *http.Client
+	cache   *responseCache
+	baseURL string
+	// sleep espera entre tentativas; trocado nos testes para não atrasar.
+	sleep func(ctx context.Context, d time.Duration) error
 }
 
 func NewTMDBService(token string) *TMDBService {
@@ -163,9 +168,22 @@ func NewTMDBService(token string) *TMDBService {
 		token = ""
 	}
 	return &TMDBService{
-		token:  token,
-		client: &http.Client{Timeout: requestTimeout},
-		cache:  newResponseCache(cacheTTL, cacheMaxEntries),
+		token:   token,
+		client:  &http.Client{Timeout: requestTimeout},
+		cache:   newResponseCache(cacheTTL, cacheMaxEntries),
+		baseURL: tmdbBaseURL,
+		sleep:   sleepContext,
+	}
+}
+
+func sleepContext(ctx context.Context, d time.Duration) error {
+	timer := time.NewTimer(d)
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-timer.C:
+		return nil
 	}
 }
 
@@ -206,6 +224,21 @@ func (s *TMDBService) Search(ctx context.Context, query string, page int) (*Movi
 	return toMoviePage(raw), nil
 }
 
+// SearchMovie busca um filme pelo título, restringindo ao ano de lançamento quando year > 0.
+func (s *TMDBService) SearchMovie(ctx context.Context, query string, year int) (*MoviePage, error) {
+	params := url.Values{}
+	params.Set("query", query)
+	params.Set("page", "1")
+	params.Set("include_adult", "false")
+	if year > 0 {
+		params.Set("primary_release_year", strconv.Itoa(year))
+	}
+	var raw tmdbPage
+	if err := s.get(ctx, "/search/movie", params, &raw); err != nil {
+		return nil, err
+	}
+	return toMoviePage(raw), nil
+}
 func (s *TMDBService) Details(ctx context.Context, id int) (*MovieDetails, error) {
 	params := url.Values{}
 	params.Set("append_to_response", "credits")
@@ -328,49 +361,75 @@ func (s *TMDBService) get(ctx context.Context, path string, params url.Values, o
 	}
 
 	params.Set("language", tmdbLanguage)
-	endpoint := tmdbBaseURL + path + "?" + params.Encode()
+	endpoint := s.baseURL + path + "?" + params.Encode()
 
 	if body, ok := s.cache.get(endpoint); ok {
 		return json.Unmarshal(body, out)
 	}
 
+	var lastErr error
+	for attempt := 1; attempt <= maxAttempts; attempt++ {
+		body, wait, err := s.fetch(ctx, endpoint)
+		if err == nil {
+			if err := json.Unmarshal(body, out); err != nil {
+				return fmt.Errorf("%w: resposta inválida: %v", ErrUnavailable, err)
+			}
+			s.cache.set(endpoint, body)
+			return nil
+		}
+		lastErr = err
+		// Só vale tentar de novo em limite de requisições ou falha temporária.
+		retryable := errors.Is(err, ErrRateLimited) || errors.Is(err, ErrUnavailable)
+		if !retryable || attempt == maxAttempts || ctx.Err() != nil {
+			break
+		}
+		if wait <= 0 {
+			wait = time.Duration(attempt) * 500 * time.Millisecond
+		}
+		if err := s.sleep(ctx, min(wait, maxRetryWait)); err != nil {
+			break
+		}
+	}
+	return lastErr
+}
+
+// fetch faz uma requisição. Em 429, devolve quanto o TMDB pediu para esperar (Retry-After).
+func (s *TMDBService) fetch(ctx context.Context, endpoint string) ([]byte, time.Duration, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
 	if err != nil {
-		return fmt.Errorf("%w: %v", ErrUnavailable, err)
+		return nil, 0, fmt.Errorf("%w: %v", ErrUnavailable, err)
 	}
 	req.Header.Set("Authorization", "Bearer "+s.token)
 	req.Header.Set("Accept", "application/json")
 
 	resp, err := s.client.Do(req)
 	if err != nil {
-		return fmt.Errorf("%w: %v", ErrUnavailable, err)
+		return nil, 0, fmt.Errorf("%w: %v", ErrUnavailable, err)
 	}
 	defer resp.Body.Close()
 
 	body, err := io.ReadAll(io.LimitReader(resp.Body, maxResponseBytes))
 	if err != nil {
-		return fmt.Errorf("%w: %v", ErrUnavailable, err)
+		return nil, 0, fmt.Errorf("%w: %v", ErrUnavailable, err)
 	}
 
 	switch {
 	case resp.StatusCode == http.StatusOK:
+		return body, 0, nil
 	case resp.StatusCode == http.StatusUnauthorized:
-		return ErrUnauthorized
+		return nil, 0, ErrUnauthorized
 	case resp.StatusCode == http.StatusNotFound:
-		return ErrNotFound
+		return nil, 0, ErrNotFound
 	case resp.StatusCode == http.StatusTooManyRequests:
-		return ErrRateLimited
+		var wait time.Duration
+		if secs, err := strconv.Atoi(strings.TrimSpace(resp.Header.Get("Retry-After"))); err == nil && secs > 0 {
+			wait = time.Duration(secs) * time.Second
+		}
+		return nil, wait, ErrRateLimited
 	default:
-		return fmt.Errorf("%w: status %d", ErrUnavailable, resp.StatusCode)
+		return nil, 0, fmt.Errorf("%w: status %d", ErrUnavailable, resp.StatusCode)
 	}
-
-	if err := json.Unmarshal(body, out); err != nil {
-		return fmt.Errorf("%w: resposta inválida: %v", ErrUnavailable, err)
-	}
-	s.cache.set(endpoint, body)
-	return nil
 }
-
 func toSummary(m tmdbMovie) MovieSummary {
 	return MovieSummary{
 		ID:               m.ID,
