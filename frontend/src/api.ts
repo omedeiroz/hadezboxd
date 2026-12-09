@@ -17,6 +17,8 @@ import type {
   ProfileInput,
   SignUpInput,
   User,
+  WatchlistInput,
+  WatchlistItem,
 } from './types'
 
 const IMAGE_BASE_URL = 'https://image.tmdb.org/t/p/'
@@ -133,6 +135,20 @@ export const api = {
   saveEntry: (input: DiaryInput) =>
     request<DiaryEntry>('/diary', { method: 'POST', body: JSON.stringify(input) }),
   deleteEntry: (tmdbId: number) => request<void>(`/diary/${tmdbId}`, { method: 'DELETE' }),
+
+  /** Lista "Quero assistir", a adição mais recente primeiro. */
+  watchlist: () => request<WatchlistItem[]>('/watchlist'),
+  watchlistItem: async (tmdbId: number): Promise<WatchlistItem | null> => {
+    try {
+      return await request<WatchlistItem>(`/watchlist/${tmdbId}`)
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) return null
+      throw error
+    }
+  },
+  addToWatchlist: (input: WatchlistInput) =>
+    request<WatchlistItem>('/watchlist', { method: 'POST', body: JSON.stringify(input) }),
+  removeFromWatchlist: (tmdbId: number) => request<void>(`/watchlist/${tmdbId}`, { method: 'DELETE' }),
 }
 
 export function pickQuery(answers: PickAnswers | 'surprise', recent: number[]): string {

@@ -101,6 +101,7 @@ const MENU_GROUPS = [
     { to: '/diario', label: 'Diário' },
     { to: '/resenhas', label: 'Resenhas' },
     { to: '/curtidos', label: 'Curtidos' },
+    { to: '/quero-assistir', label: 'Quero assistir' },
   ],
   [{ to: '/sortear', label: 'Sortear meu próximo filme' }, { to: '/importar', label: 'Importar filmes' }],
   [{ to: '/configuracoes', label: 'Configurações' }],

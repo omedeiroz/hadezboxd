@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { api, imageUrl } from '../api'
 import { useAuth } from '../auth'
-import { EyeIcon, HeartIcon } from '../components/icons'
+import { ClockIcon, EyeIcon, HeartIcon } from '../components/icons'
 import { LikeButton } from '../components/LikeButton'
 import { LogModal } from '../components/LogModal'
 import { Poster } from '../components/Poster'
@@ -41,6 +41,8 @@ function Film({ movie }: { movie: MovieDetails }) {
   const credits = useAsync(() => api.credits(movie.id), [movie.id])
   const diary = useAsync(() => (user ? api.diaryEntry(movie.id) : Promise.resolve(null)), [movie.id, user?.id])
   const entry = diary.data
+  const watchlist = useAsync(() => (user ? api.watchlistItem(movie.id) : Promise.resolve(null)), [movie.id, user?.id])
+  const onWatchlist = Boolean(watchlist.data)
   const [params, setParams] = useSearchParams()
   const [logOpen, setLogOpen] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -60,6 +62,33 @@ function Film({ movie }: { movie: MovieDetails }) {
     setActionError(null)
     try {
       diary.setData(await api.saveEntry(buildInput(film, entry ?? null, patch)))
+      // Registrar no diário tira o filme do "Quero assistir" (o backend já fez isso).
+      watchlist.setData(null)
+    } catch (err) {
+      setActionError(errorMessage(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function toggleWatchlist() {
+    setBusy(true)
+    setActionError(null)
+    try {
+      if (onWatchlist) {
+        await api.removeFromWatchlist(movie.id)
+        watchlist.setData(null)
+      } else {
+        watchlist.setData(
+          await api.addToWatchlist({
+            tmdb_id: film.tmdb_id,
+            title: film.title,
+            original_title: film.original_title,
+            release_date: film.release_date,
+            poster_path: film.poster_path,
+          }),
+        )
+      }
     } catch (err) {
       setActionError(errorMessage(err))
     } finally {
@@ -161,7 +190,7 @@ function Film({ movie }: { movie: MovieDetails }) {
                 <ErrorBox error={diary.error} onRetry={diary.reload} />
               ) : (
                 <>
-                  <div className="actions-row actions-toggles">
+                  <div className={`actions-row actions-toggles${entry ? '' : ' actions-toggles--3'}`}>
                     <button
                       type="button"
                       className={`action-toggle action-watch${entry ? ' is-on' : ''}`}
@@ -182,6 +211,19 @@ function Film({ movie }: { movie: MovieDetails }) {
                       />
                       <span>{entry?.liked ? 'Curtido' : 'Curtir'}</span>
                     </div>
+                    {!entry && (
+                      <button
+                        type="button"
+                        className={`action-toggle action-watchlist${onWatchlist ? ' is-on' : ''}`}
+                        aria-pressed={onWatchlist}
+                        disabled={busy || watchlist.loading}
+                        onClick={toggleWatchlist}
+                        title={onWatchlist ? 'Tirar do Quero assistir' : 'Guardar em Quero assistir'}
+                      >
+                        <ClockIcon size={30} />
+                        <span>{onWatchlist ? 'Na lista' : 'Quero ver'}</span>
+                      </button>
+                    )}
                   </div>
 
                   <div className="actions-row actions-rate">
@@ -217,6 +259,7 @@ function Film({ movie }: { movie: MovieDetails }) {
           onClose={() => setLogOpen(false)}
           onSaved={(saved: DiaryEntry) => {
             diary.setData(saved)
+            watchlist.setData(null)
             setLogOpen(false)
           }}
           onDeleted={() => {

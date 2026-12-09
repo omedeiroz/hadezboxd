@@ -8,6 +8,7 @@ const TABS = [
   { to: '/diario', label: 'Diário' },
   { to: '/resenhas', label: 'Resenhas' },
   { to: '/curtidos', label: 'Curtidos' },
+  { to: '/quero-assistir', label: 'Quero assistir' },
 ]
 
 /** Topo das páginas pessoais: avatar, nome, "Editar perfil", números e as abas. */

@@ -205,3 +205,22 @@ export interface ImportCommitResult {
   skipped: ImportCommitEntry[]
   failed: ImportCommitEntry[]
 }
+
+/** Um filme na lista "Quero assistir". Sai da lista quando entra no diário. */
+export interface WatchlistItem {
+  tmdb_id: number
+  title: string
+  original_title: string
+  release_date: string
+  year: number | null
+  poster_path: string
+  added_at: string
+}
+
+export interface WatchlistInput {
+  tmdb_id: number
+  title: string
+  original_title: string
+  release_date: string
+  poster_path: string | null
+}
