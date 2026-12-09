@@ -92,8 +92,10 @@ type MovieDetails struct {
 	Tagline  string   `json:"tagline"`
 	// Diretores um a um, primeiros nomes do elenco e países de produção (ISO 3166-1).
 	Directors []string `json:"directors"`
-	Cast      []string `json:"cast"`
-	Countries []string `json:"countries"`
+	// Os mesmos diretores com o ID do TMDB, para o link da página de cada um.
+	DirectorPeople []Person `json:"director_people"`
+	Cast           []string `json:"cast"`
+	Countries      []string `json:"countries"`
 }
 
 type CastMember struct {
@@ -102,8 +104,9 @@ type CastMember struct {
 }
 
 type Credits struct {
-	Directors []string     `json:"directors"`
-	Cast      []CastMember `json:"cast"`
+	Directors      []string     `json:"directors"`
+	DirectorPeople []Person     `json:"director_people"`
+	Cast           []CastMember `json:"cast"`
 }
 
 type tmdbMovie struct {
@@ -134,6 +137,7 @@ type tmdbCredits struct {
 		Character string `json:"character"`
 	} `json:"cast"`
 	Crew []struct {
+		ID   int    `json:"id"`
 		Name string `json:"name"`
 		Job  string `json:"job"`
 	} `json:"crew"`
@@ -248,12 +252,13 @@ func (s *TMDBService) Details(ctx context.Context, id int) (*MovieDetails, error
 	}
 
 	details := &MovieDetails{
-		MovieSummary: toSummary(raw.tmdbMovie),
-		Genres:       make([]string, 0, len(raw.Genres)),
-		Tagline:      raw.Tagline,
-		Directors:    []string{},
-		Cast:         []string{},
-		Countries:    make([]string, 0, len(raw.ProductionCountries)),
+		MovieSummary:   toSummary(raw.tmdbMovie),
+		Genres:         make([]string, 0, len(raw.Genres)),
+		Tagline:        raw.Tagline,
+		Directors:      []string{},
+		DirectorPeople: []Person{},
+		Cast:           []string{},
+		Countries:      make([]string, 0, len(raw.ProductionCountries)),
 	}
 	details.GenreIDs = make([]int, 0, len(raw.Genres))
 	for _, genre := range raw.Genres {
@@ -270,6 +275,7 @@ func (s *TMDBService) Details(ctx context.Context, id int) (*MovieDetails, error
 	if raw.Credits != nil {
 		credits := toCredits(*raw.Credits)
 		details.Directors = credits.Directors
+		details.DirectorPeople = credits.DirectorPeople
 		details.Director = strings.Join(credits.Directors, ", ")
 		for _, member := range credits.Cast {
 			details.Cast = append(details.Cast, member.Name)
@@ -467,10 +473,11 @@ func toMoviePage(raw tmdbPage) *MoviePage {
 }
 
 func toCredits(raw tmdbCredits) Credits {
-	credits := Credits{Directors: []string{}, Cast: []CastMember{}}
+	credits := Credits{Directors: []string{}, DirectorPeople: []Person{}, Cast: []CastMember{}}
 	for _, member := range raw.Crew {
 		if member.Job == "Director" {
 			credits.Directors = append(credits.Directors, member.Name)
+			credits.DirectorPeople = append(credits.DirectorPeople, Person{ID: member.ID, Name: member.Name})
 		}
 	}
 	for i, member := range raw.Cast {

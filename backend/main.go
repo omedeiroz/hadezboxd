@@ -71,6 +71,10 @@ func main() {
 	api.GET("/movies/:id", movieHandler.Details)
 	api.GET("/movies/:id/credits", movieHandler.Credits)
 
+	peopleHandler := handlers.NewPeopleHandler(db, tmdb)
+	api.GET("/people/search", peopleHandler.Search)
+	api.GET("/people/:id", peopleHandler.Director)
+
 	profileHandler := handlers.NewProfileHandler(db)
 	profile := api.Group("/profile", handlers.RequireUser)
 	profile.GET("", profileHandler.Get)
