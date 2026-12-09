@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { api } from '../api'
+import { api, imageUrl } from '../api'
 import { Poster } from '../components/Poster'
 import { Empty, ErrorBox, Loading } from '../components/Status'
 import { useAsync, useDocumentTitle } from '../hooks'
@@ -10,6 +10,11 @@ export function SearchPage() {
   const query = (params.get('q') ?? '').trim()
   const page = Math.max(1, Number(params.get('pagina')) || 1)
   const result = useAsync(() => (query ? api.search(query, page) : Promise.resolve(null)), [query, page])
+  // Diretores só na primeira página; se a busca deles falhar, os filmes aparecem mesmo assim.
+  const directors = useAsync(
+    () => (query && page === 1 ? api.searchDirectors(query).catch(() => []) : Promise.resolve([])),
+    [query, page],
+  )
   useDocumentTitle(query ? `Busca: ${query}` : 'Busca')
 
   function goTo(nextPage: number) {
@@ -36,15 +41,48 @@ export function SearchPage() {
           : `Buscando “${query}”…`}
       </h1>
 
+      {directors.data && directors.data.length > 0 && (
+        <section className="search-directors" aria-label="Diretores">
+          <h2 className="section-heading">
+            <span>Diretores</span>
+          </h2>
+          <ul className="results">
+            {directors.data.slice(0, 5).map((person) => {
+              const photo = imageUrl(person.profile_path, 'w185')
+              return (
+                <li key={person.id} className="result">
+                  <Link to={`/diretor/${person.id}`} className="result-poster" tabIndex={-1} aria-hidden="true">
+                    {photo ? <img className="director-thumb" src={photo} alt="" loading="lazy" /> : <span className="director-thumb" />}
+                  </Link>
+                  <div className="result-body">
+                    <h3 className="result-title">
+                      <Link to={`/diretor/${person.id}`}>{person.name}</Link>
+                    </h3>
+                    {person.known_for.length > 0 && (
+                      <p className="result-original">Conhecido por {person.known_for.join(', ')}</p>
+                    )}
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      )}
+
       {result.loading && <Loading />}
       {result.error ? <ErrorBox error={result.error} onRetry={result.reload} /> : null}
 
-      {data && data.results.length === 0 && (
-        <Empty>Tente outro título, ou o nome original do filme.</Empty>
+      {data && data.results.length === 0 && !directors.data?.length && (
+        <Empty>Tente outro título, o nome original do filme ou o nome de quem dirigiu.</Empty>
       )}
 
       {data && data.results.length > 0 && !result.loading && (
         <>
+          {directors.data && directors.data.length > 0 && (
+            <h2 className="section-heading">
+              <span>Filmes</span>
+            </h2>
+          )}
           <ul className="results">
             {data.results.map((movie) => (
               <li key={movie.id} className="result">
@@ -100,13 +138,13 @@ function SearchForm() {
 
   return (
     <form className="search-form" role="search" onSubmit={submit}>
-      <h1 className="section-heading">Buscar filmes</h1>
+      <h1 className="section-heading">Buscar filmes e diretores</h1>
       <div className="search-form-row">
         <input
           type="search"
           className="field"
-          placeholder="Título do filme"
-          aria-label="Título do filme"
+          placeholder="Título do filme ou nome do diretor"
+          aria-label="Título do filme ou nome do diretor"
           value={value}
           onChange={(e) => setValue(e.target.value)}
           autoFocus

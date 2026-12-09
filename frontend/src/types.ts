@@ -21,6 +21,7 @@ export interface MovieDetails extends MovieSummary {
   genres: string[]
   runtime: number | null
   director: string
+  director_people?: Person[]
   tagline: string
 }
 
@@ -66,6 +67,7 @@ export interface CastMember {
 
 export interface Credits {
   directors: string[]
+  director_people?: Person[]
   cast: CastMember[]
 }
 
@@ -223,4 +225,34 @@ export interface WatchlistInput {
   original_title: string
   release_date: string
   poster_path: string | null
+}
+
+export interface Person {
+  id: number
+  name: string
+}
+
+/** Um resultado da busca de diretores. */
+export interface DirectorSummary extends Person {
+  profile_path: string
+  known_for: string[]
+}
+
+/** Um filme da filmografia, com a situação dele no diário e na lista de quem está logado. */
+export interface DirectedFilm extends MovieSummary {
+  short: boolean
+  watched: boolean
+  rating: number | null
+  liked: boolean
+  in_watchlist: boolean
+}
+
+export interface DirectorDetails extends Person {
+  profile_path: string
+  biography: string
+  birthday: string
+  deathday: string
+  place_of_birth: string
+  known_for_department: string
+  films: DirectedFilm[]
 }

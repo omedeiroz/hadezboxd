@@ -2,6 +2,8 @@ import type {
   Credits,
   DiaryEntry,
   DiaryInput,
+  DirectorDetails,
+  DirectorSummary,
   Genre,
   Health,
   ImportCommitItem,
@@ -106,6 +108,9 @@ export const api = {
   movie: (id: number) => request<MovieDetails>(`/movies/${id}`),
   credits: (id: number) => request<Credits>(`/movies/${id}/credits`),
   genres: () => request<Genre[]>('/movies/genres'),
+  searchDirectors: (query: string) =>
+    request<DirectorSummary[]>(`/people/search?query=${encodeURIComponent(query)}`),
+  director: (id: number) => request<DirectorDetails>(`/people/${id}`),
   /**
    * Sorteia um filme fora do diário. As respostas valem só para este sorteio (vão na URL, nada
    * é gravado); `recent` são os últimos sorteios, o mais novo primeiro.

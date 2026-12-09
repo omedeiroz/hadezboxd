@@ -76,7 +76,7 @@ function HeaderSearch() {
           onBlur={() => {
             if (!query.trim()) setOpen(false)
           }}
-          aria-label="Buscar filmes"
+          aria-label="Buscar filmes e diretores"
           autoFocus
         />
       )}

@@ -9,6 +9,7 @@ import { errorMessage } from './format'
 import { useAsync } from './hooks'
 import { SignInPage, SignUpPage } from './pages/AuthPages'
 import { DiaryPage } from './pages/DiaryPage'
+import { DirectorPage } from './pages/DirectorPage'
 import { FilmPage } from './pages/FilmPage'
 import { HomePage, PopularPage } from './pages/HomePage'
 import { ImportPage } from './pages/ImportPage'
@@ -70,6 +71,7 @@ export default function App() {
             <Route path="/criar-conta" element={<SignUpPage />} />
             <Route path="/busca" element={<SearchPage />} />
             <Route path="/filme/:id" element={<FilmPage />} />
+            <Route path="/diretor/:id" element={<DirectorPage />} />
             <Route
               path="/diario"
               element={

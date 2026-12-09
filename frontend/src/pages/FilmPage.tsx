@@ -144,7 +144,19 @@ function Film({ movie }: { movie: MovieDetails }) {
             {movie.year && <span className="film-year">{movie.year}</span>}
             {movie.director && (
               <span className="film-director">
-                Dirigido por <strong>{movie.director}</strong>
+                Dirigido por{' '}
+                {movie.director_people?.length ? (
+                  movie.director_people.map((person, i) => (
+                    <span key={person.id}>
+                      {i > 0 && (i === movie.director_people!.length - 1 ? ' e ' : ', ')}
+                      <Link to={`/diretor/${person.id}`}>
+                        <strong>{person.name}</strong>
+                      </Link>
+                    </span>
+                  ))
+                ) : (
+                  <strong>{movie.director}</strong>
+                )}
               </span>
             )}
             {movie.original_title && movie.original_title !== movie.title && (
@@ -333,11 +345,17 @@ function FilmTabs({
             <dl className="crew-list">
               <dt>{credits.directors.length > 1 ? 'Direção' : 'Diretor'}</dt>
               <dd className="slugs">
-                {credits.directors.map((name) => (
-                  <span key={name} className="slug">
-                    {name}
-                  </span>
-                ))}
+                {credits.director_people?.length
+                  ? credits.director_people.map((person) => (
+                      <Link key={person.id} to={`/diretor/${person.id}`} className="slug">
+                        {person.name}
+                      </Link>
+                    ))
+                  : credits.directors.map((name) => (
+                      <span key={name} className="slug">
+                        {name}
+                      </span>
+                    ))}
               </dd>
             </dl>
           ) : (

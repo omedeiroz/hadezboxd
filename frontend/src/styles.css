@@ -3002,3 +3002,35 @@ button.poster-slot:focus-visible::after {
 .watchlist-pick-title { margin: 0 0 4px; font-family: var(--serif); font-size: 22px; color: var(--white); }
 .watchlist-pick-title a { color: inherit; }
 .watchlist-pick-actions { display: flex; gap: 10px; margin-top: 12px; }
+/* Diretores: página do diretor, link na página do filme e resultados da busca */
+.director-header { display: flex; gap: 24px; align-items: flex-start; margin: 8px 0 30px; }
+.director-photo { flex: none; width: 140px; aspect-ratio: 2 / 3; border-radius: 4px; object-fit: cover; box-shadow: inset 0 0 0 1px rgba(221, 238, 255, 0.25); background: var(--surface); }
+.director-photo--empty { display: flex; align-items: center; justify-content: center; color: var(--muted); font-family: var(--serif); font-size: 48px; }
+.director-info { min-width: 0; }
+.director-kicker { margin: 0 0 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.075em; text-transform: uppercase; }
+.director-name { margin: 0 0 8px; color: var(--white); font-family: var(--serif); font-size: 32px; line-height: 1.15; }
+.director-life { margin: 0 0 2px; color: var(--text); font-size: 13px; }
+.director-stats { margin: 12px 0 0; color: var(--text-light); font-size: 15px; }
+.director-stats strong { color: var(--green); font-weight: 600; }
+.director-bio { margin-top: 14px; color: var(--text); font-family: var(--serif); font-size: 15px; line-height: 1.6; }
+.director-bio p { display: -webkit-box; margin: 0 0 6px; overflow: hidden; white-space: pre-line; -webkit-line-clamp: 4; -webkit-box-orient: vertical; }
+.director-bio.is-open p { display: block; }
+.director-shorts { display: inline-flex; align-items: center; gap: 6px; color: var(--text); font-size: 13px; cursor: pointer; }
+.director-page .poster-meta { flex-wrap: wrap; row-gap: 3px; color: var(--muted); }
+.director-tag { padding: 1px 4px; border-radius: 2px; background: var(--surface); color: var(--text); font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; }
+.director-watched { position: absolute; top: 5px; right: 5px; display: inline-flex; padding: 3px; border-radius: 50%; background: rgba(20, 24, 28, 0.85); color: var(--green); pointer-events: none; }
+.director-want { display: inline-flex; padding: 2px; border: 0; background: none; color: var(--text-light); cursor: pointer; }
+.director-want:hover:not(:disabled) { color: var(--white); }
+.director-want.is-on { color: var(--blue); }
+.director-want:disabled { opacity: 0.5; cursor: default; }
+.poster-actions.is-pinned { opacity: 1; }
+.director-source { margin: 26px 0 0; color: var(--muted); font-size: 12px; }
+.film-director a strong:hover, .crew-list a.slug:hover { color: var(--white); }
+.search-directors { margin: 0 0 26px; }
+.search-directors .results { margin-bottom: 4px; }
+.director-thumb { display: block; width: 70px; aspect-ratio: 2 / 3; border-radius: 3px; object-fit: cover; background: var(--surface); }
+@media (max-width: 700px) {
+  .director-header { gap: 16px; }
+  .director-photo { width: 96px; }
+  .director-name { font-size: 24px; }
+}
