@@ -181,6 +181,12 @@ func (h *ImportHandler) Commit(c *gin.Context) {
 		}()
 	}
 	wg.Wait()
+	// O que entrou no diário sai do "Quero assistir".
+	ids := make([]int, 0, len(created))
+	for _, r := range created {
+		ids = append(ids, r.TmdbID)
+	}
+	removeFromWatchlist(h.db, userID, ids...)
 	c.JSON(http.StatusOK, gin.H{"created": created, "skipped": skipped, "failed": failed})
 }
 

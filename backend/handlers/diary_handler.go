@@ -113,6 +113,8 @@ func (h *DiaryHandler) Upsert(c *gin.Context) {
 	status := http.StatusCreated
 	if found {
 		status = http.StatusOK
+	} else {
+		removeFromWatchlist(h.db, entry.UserID, entry.TmdbID)
 	}
 	c.JSON(status, entry)
 }

@@ -92,6 +92,14 @@ func main() {
 	diary.POST("", diaryHandler.Upsert)
 	diary.DELETE("/:tmdbId", diaryHandler.Delete)
 
+	// Quero assistir: o filme sai da lista quando entra no diário.
+	watchlistHandler := handlers.NewWatchlistHandler(db)
+	watchlist := api.Group("/watchlist", handlers.RequireUser)
+	watchlist.GET("", watchlistHandler.List)
+	watchlist.GET("/:tmdbId", watchlistHandler.Get)
+	watchlist.POST("", watchlistHandler.Add)
+	watchlist.DELETE("/:tmdbId", watchlistHandler.Delete)
+
 	// Importação de listas: a prévia não grava nada; o commit só cria registros novos.
 	importHandler := handlers.NewImportHandler(db, tmdb)
 	imports := api.Group("/import", handlers.RequireUser)

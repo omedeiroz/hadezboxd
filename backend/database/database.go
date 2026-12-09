@@ -36,7 +36,7 @@ func Open(databaseURL string) (*gorm.DB, error) {
 	sqlDB.SetConnMaxIdleTime(4 * time.Minute)
 
 	// AutoMigrate só cria tabelas e colunas que faltam; não apaga nem altera dados existentes.
-	if err := db.AutoMigrate(&models.User{}, &models.Session{}, &models.DiaryEntry{}, &models.FavoriteFilm{}, &models.PickPreferences{}); err != nil {
+	if err := db.AutoMigrate(&models.User{}, &models.Session{}, &models.DiaryEntry{}, &models.FavoriteFilm{}, &models.PickPreferences{}, &models.WatchlistItem{}); err != nil {
 		return nil, fmt.Errorf("falha na migração: %w", err)
 	}
 
