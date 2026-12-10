@@ -29,3 +29,6 @@ Thumbs.db
 desktop.ini
 .vscode/
 .idea/
+
+# Dados pessoais para o Neon (e-mail, hash da senha, diário): nunca no git
+sql/neon/dados/
